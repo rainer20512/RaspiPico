@@ -1,0 +1,251 @@
+﻿# COM5 log start 2026-12-20T20:49:26.1811147+01:00
+20:49:36.587 Sending Version bin 1056
+20:49:36.778 I2C: incomplete packet, 1 bytes dropped
+20:49:36.778 I2C: incomplete packet, 1 bytes dropped
+20:49:37.407 I2C: incomplete packet, 1 bytes dropped
+20:49:37.407 I2C: incomplete packet, 1 bytes dropped
+20:49:37.535 I2C: incomplete packet, 1 bytes dropped
+20:49:37.535 I2C: incomplete packet, 1 bytes dropped
+20:49:38.044 I2C: incomplete packet, 1 bytes dropped
+20:49:38.044 I2C: incomplete packet, 1 bytes dropped
+20:49:38.044 I2C: incomplete packet, 33 bytes dropped
+20:49:38.171 I2C: incomplete packet, 1 bytes dropped
+20:49:38.171 XML unknown element @439: datapoint
+20:49:38.235 I2C: incomplete packet, 1 bytes dropped
+20:49:38.235 I2C: incomplete packet, 1 bytes dropped
+20:49:38.363 XML unknown element @501: datapoint
+20:49:38.554 XML unknown element @562: datapoint
+20:49:38.808 XML unknown element @624: datapoint
+20:49:38.998 XML unexpected close @692: datapointlist
+20:49:39.125 I2C: incomplete packet, 1 bytes dropped
+20:49:39.125 I2C: incomplete packet, 1 bytes dropped
+20:49:39.125 I2C: incomplete packet, 1 bytes dropped
+20:49:39.125 I2C: incomplete packet, 1 bytes dropped
+20:49:44.588 Sending Version bin 1056
+20:49:44.714 XML unknown element @11: component
+20:49:44.841 I2C: incomplete packet, 1 bytes dropped
+20:49:44.841 I2C: incomplete packet, 1 bytes dropped
+20:49:45.158 I2C: incomplete packet, 33 bytes dropped
+20:49:45.286 I2C: incomplete packet, 1 bytes dropped
+20:49:45.286 I2C: incomplete packet, 1 bytes dropped
+20:49:45.286 I2C: incomplete packet, 1 bytes dropped
+20:49:45.286 I2C: incomplete packet, 33 bytes dropped
+20:49:45.348 I2C: incomplete packet, 1 bytes dropped
+20:49:45.348 XML syntax error @132 (3)
+20:49:45.475 I2C: incomplete packet, 1 bytes dropped
+20:49:45.475 I2C: incomplete packet, 1 bytes dropped
+20:49:45.793 I2C: incomplete packet, 33 bytes dropped
+20:49:45.856 I2C: incomplete packet, 1 bytes dropped
+20:49:45.856 XML syntax error @259 (3)
+20:49:45.984 I2C: incomplete packet, 33 bytes dropped
+20:49:46.111 I2C: incomplete packet, 1 bytes dropped
+20:49:46.111 I2C: incomplete packet, 1 bytes dropped
+20:49:46.111 I2C: incomplete packet, 1 bytes dropped
+20:49:46.302 I2C: incomplete packet, 1 bytes dropped
+20:49:46.302 I2C: incomplete packet, 1 bytes dropped
+20:49:46.302 I2C: incomplete packet, 33 bytes dropped
+20:49:46.429 I2C: incomplete packet, 1 bytes dropped
+20:49:46.429 XML syntax error @374 (3)
+20:49:46.937 I2C: incomplete packet, 33 bytes dropped
+20:49:47.064 I2C: incomplete packet, 1 bytes dropped
+20:49:47.064 I2C: incomplete packet, 1 bytes dropped
+20:49:47.064 I2C: incomplete packet, 1 bytes dropped
+20:49:47.064 XML syntax error @515 (4)
+20:49:47.128 XML unknown element @549: component
+20:49:47.254 Confirming 0 data points
+20:49:52.651 Sending Version bin 1056
+20:49:52.969 I2C: incomplete packet, 31 bytes dropped
+20:49:53.033 I2C: incomplete packet, 3 bytes dropped
+20:49:53.096 XML syntax error @78 (3)
+20:49:53.096 XML element dropped @78: screen
+20:49:53.477 XML unexpected close @213: style
+20:49:53.604 XML unknown element @226: style
+20:49:54.112 I2C: incomplete packet, 1 bytes dropped
+20:49:54.112 I2C: incomplete packet, 1 bytes dropped
+20:49:54.112 I2C: incomplete packet, 33 bytes dropped
+20:49:54.240 I2C: incomplete packet, 1 bytes dropped
+20:49:54.240 XML syntax error @385 (1)
+20:49:54.428 I2C: incomplete packet, 31 bytes dropped
+20:49:54.555 I2C: incomplete packet, 3 bytes dropped
+20:49:54.555 I2C: incomplete packet, 1 bytes dropped
+20:49:54.555 I2C: incomplete packet, 1 bytes dropped
+20:49:54.744 I2C: incomplete packet, 33 bytes dropped
+20:49:54.872 I2C: incomplete packet, 1 bytes dropped
+20:49:54.872 I2C: incomplete packet, 1 bytes dropped
+20:49:54.872 I2C: incomplete packet, 1 bytes dropped
+20:49:54.935 XML unexpected close @551: image
+20:49:54.935 XML unknown element @562: scale
+20:49:55.714 I2C: incomplete packet, 33 bytes dropped
+20:49:55.777 I2C: incomplete packet, 1 bytes dropped
+20:49:55.777 XML syntax error @770 (3)
+20:49:55.777 XML unexpected close @783: screen
+20:49:55.904 Confirming 0 data points
+20:49:55.967 data points 0..4 being queried, total size 0
+20:50:01.745 Sending Version bin 1056
+20:50:02.380 I2C: incomplete packet, 1 bytes dropped
+20:50:02.380 I2C: incomplete packet, 1 bytes dropped
+20:50:02.443 I2C: incomplete packet, 33 bytes dropped
+20:50:02.570 I2C: incomplete packet, 1 bytes dropped
+20:50:02.760 I2C: incomplete packet, 1 bytes dropped
+20:50:02.760 I2C: incomplete packet, 1 bytes dropped
+20:50:02.888 XML unexpected close @289: image
+20:50:02.951 Confirming 0 data points
+20:50:08.784 I2C: incomplete packet, 1 bytes dropped
+20:50:08.784 I2C: incomplete packet, 1 bytes dropped
+20:50:08.974 I2C: incomplete packet, 1 bytes dropped
+20:50:09.038 I2C: incomplete packet, 1 bytes dropped
+20:50:09.228 I2C: incomplete packet, 33 bytes dropped
+20:50:09.292 I2C: incomplete packet, 1 bytes dropped
+20:50:09.419 I2C: incomplete packet, 32 bytes dropped
+20:50:09.545 I2C: incomplete packet, 2 bytes dropped
+20:50:09.609 I2C: incomplete packet, 33 bytes dropped
+20:50:09.736 I2C: incomplete packet, 1 bytes dropped
+20:50:09.927 I2C: incomplete packet, 33 bytes dropped
+20:50:10.053 I2C: incomplete packet, 1 bytes dropped
+20:50:10.117 I2C: incomplete packet, 33 bytes dropped
+20:50:10.244 I2C: incomplete packet, 1 bytes dropped
+20:50:10.244 I2C: incomplete packet, 1 bytes dropped
+20:50:10.244 I2C: incomplete packet, 1 bytes dropped
+20:50:10.244 XML syntax error @261 (3)
+20:50:10.244 XML element dropped @261: label
+20:50:10.498 I2C: incomplete packet, 1 bytes dropped
+20:50:10.498 I2C: incomplete packet, 1 bytes dropped
+20:50:10.688 Confirming 0 data points
+20:50:16.854 Sending Version bin 1056
+20:50:17.424 I2C: incomplete packet, 1 bytes dropped
+20:50:17.424 I2C: incomplete packet, 1 bytes dropped
+20:50:17.496 I2C: incomplete packet, 32 bytes dropped
+20:50:17.614 I2C: incomplete packet, 2 bytes dropped
+20:50:17.614 I2C: incomplete packet, 1 bytes dropped
+20:50:17.614 I2C: incomplete packet, 1 bytes dropped
+20:50:17.614 I2C: incomplete packet, 31 bytes dropped
+20:50:17.741 I2C: incomplete packet, 3 bytes dropped
+20:50:17.741 I2C: incomplete packet, 1 bytes dropped
+20:50:17.741 I2C: incomplete packet, 1 bytes dropped
+20:50:19.203 I2C: incomplete packet, 1 bytes dropped
+20:50:19.203 I2C: incomplete packet, 1 bytes dropped
+20:50:19.266 I2C: incomplete packet, 33 bytes dropped
+20:50:19.394 I2C: incomplete packet, 1 bytes dropped
+20:50:19.394 XML syntax error @651 (2)
+20:50:19.394 XML element dropped @651: style
+20:50:19.521 I2C: incomplete packet, 1 bytes dropped
+20:50:19.521 I2C: incomplete packet, 1 bytes dropped
+20:50:19.521 I2C: incomplete packet, 33 bytes dropped
+20:50:19.584 I2C: incomplete packet, 1 bytes dropped
+20:50:19.584 I2C: incomplete packet, 33 bytes dropped
+20:50:19.711 I2C: incomplete packet, 1 bytes dropped
+20:50:20.472 I2C: incomplete packet, 1 bytes dropped
+20:50:20.472 I2C: incomplete packet, 1 bytes dropped
+20:50:20.472 I2C: incomplete packet, 32 bytes dropped
+20:50:20.536 I2C: incomplete packet, 2 bytes dropped
+20:50:20.536 I2C: incomplete packet, 1 bytes dropped
+20:50:20.536 I2C: incomplete packet, 1 bytes dropped
+20:50:20.725 I2C: incomplete packet, 33 bytes dropped
+20:50:20.853 I2C: incomplete packet, 1 bytes dropped
+20:50:21.233 XML unexpected close @1098: scale
+20:50:21.488 I2C: incomplete packet, 1 bytes dropped
+20:50:21.488 I2C: incomplete packet, 1 bytes dropped
+20:50:22.121 Confirming 2 data points
+20:50:22.185 data points 0..4 being queried, total size 44
+20:50:27.916 Sending Version bin 1056
+20:50:28.234 I2C: incomplete packet, 1 bytes dropped
+20:50:28.234 I2C: incomplete packet, 1 bytes dropped
+20:50:28.552 I2C: incomplete packet, 1 bytes dropped
+20:50:28.552 I2C: incomplete packet, 1 bytes dropped
+20:50:28.680 I2C: incomplete packet, 33 bytes dropped
+20:50:28.743 I2C: incomplete packet, 1 bytes dropped
+20:50:28.743 XML syntax error @197 (3)
+20:50:28.743 XML element dropped @197: style
+20:50:29.061 I2C: incomplete packet, 1 bytes dropped
+20:50:29.125 I2C: incomplete packet, 1 bytes dropped
+20:50:29.188 I2C: incomplete packet, 1 bytes dropped
+20:50:29.188 I2C: incomplete packet, 1 bytes dropped
+20:50:29.188 I2C: incomplete packet, 33 bytes dropped
+20:50:29.315 I2C: incomplete packet, 1 bytes dropped
+20:50:29.315 XML syntax error @327 (3)
+20:50:29.315 XML element dropped @327: style
+20:50:29.379 I2C: incomplete packet, 1 bytes dropped
+20:50:29.379 I2C: incomplete packet, 1 bytes dropped
+20:50:29.506 I2C: incomplete packet, 1 bytes dropped
+20:50:29.506 I2C: incomplete packet, 1 bytes dropped
+20:50:29.823 I2C: incomplete packet, 33 bytes dropped
+20:50:29.950 I2C: incomplete packet, 1 bytes dropped
+20:50:29.950 XML unknown attribute @495: namstyle
+20:50:30.269 I2C: incomplete packet, 33 bytes dropped
+20:50:30.333 I2C: incomplete packet, 1 bytes dropped
+20:50:30.333 I2C: incomplete packet, 1 bytes dropped
+20:50:30.333 I2C: incomplete packet, 1 bytes dropped
+20:50:30.333 XML syntax error @586 (5)
+20:50:37.001 Sending Version bin 1056
+20:50:37.203 I2C: incomplete packet, 1 bytes dropped
+20:50:37.203 I2C: incomplete packet, 1 bytes dropped
+20:50:37.203 I2C: incomplete packet, 31 bytes dropped
+20:50:37.331 I2C: incomplete packet, 3 bytes dropped
+20:50:37.331 I2C: incomplete packet, 1 bytes dropped
+20:50:37.331 I2C: incomplete packet, 1 bytes dropped
+20:50:37.331 XML syntax error @45 (2)
+20:50:37.331 XML element dropped @45: screen
+20:50:37.331 XML unknown element @60: style
+20:50:37.710 I2C: incomplete packet, 33 bytes dropped
+20:50:37.837 I2C: incomplete packet, 1 bytes dropped
+20:50:37.837 I2C: incomplete packet, 1 bytes dropped
+20:50:37.837 I2C: incomplete packet, 1 bytes dropped
+20:50:37.837 XML syntax error @162 (3)
+20:50:37.837 XML unknown element @188: image
+20:50:43.999 Sending Version bin 1056
+20:50:44.443 I2C: incomplete packet, 1 bytes dropped
+20:50:44.443 I2C: incomplete packet, 1 bytes dropped
+20:50:44.443 I2C: incomplete packet, 1 bytes dropped
+20:50:44.443 I2C: incomplete packet, 1 bytes dropped
+20:50:50.031 Sending Version bin 1056
+20:50:50.475 I2C: incomplete packet, 1 bytes dropped
+20:50:50.475 I2C: incomplete packet, 1 bytes dropped
+20:50:50.602 I2C: incomplete packet, 33 bytes dropped
+20:50:50.729 I2C: incomplete packet, 1 bytes dropped
+20:50:50.729 I2C: incomplete packet, 1 bytes dropped
+20:50:50.729 I2C: incomplete packet, 1 bytes dropped
+20:50:50.729 I2C: incomplete packet, 33 bytes dropped
+20:50:50.794 I2C: incomplete packet, 1 bytes dropped
+20:50:50.794 I2C: incomplete packet, 1 bytes dropped
+20:50:50.794 I2C: incomplete packet, 1 bytes dropped
+20:50:50.794 XML syntax error @131 (2)
+20:50:50.794 XML element dropped @131: style
+20:50:52.065 I2C: incomplete packet, 1 bytes dropped
+20:50:52.065 I2C: incomplete packet, 1 bytes dropped
+20:50:52.383 I2C: incomplete packet, 33 bytes dropped
+20:50:52.446 I2C: incomplete packet, 1 bytes dropped
+20:50:52.446 I2C: incomplete packet, 33 bytes dropped
+20:50:52.573 I2C: incomplete packet, 1 bytes dropped
+20:50:52.573 XML syntax error @610 (1)
+20:50:52.573 XML unexpected close @629: label
+20:50:52.700 Style ArcMain not found
+20:50:52.700 XML invalid value @669: bgstyle
+20:50:52.825 I2C: incomplete packet, 1 bytes dropped
+20:50:52.825 I2C: incomplete packet, 1 bytes dropped
+20:50:52.825 I2C: incomplete packet, 33 bytes dropped
+20:50:52.888 I2C: incomplete packet, 1 bytes dropped
+20:50:52.888 I2C: incomplete packet, 1 bytes dropped
+20:50:52.888 I2C: incomplete packet, 1 bytes dropped
+20:50:52.888 XML syntax error @673 (3)
+20:50:52.888 XML element dropped @673: arc
+20:50:53.333 Confirming 0 data points
+20:50:59.110 I2C: incomplete packet, 1 bytes dropped
+20:50:59.110 I2C: incomplete packet, 1 bytes dropped
+20:51:05.160 Sending Version bin 1056
+20:51:05.479 I2C: incomplete packet, 1 bytes dropped
+20:51:05.479 I2C: incomplete packet, 1 bytes dropped
+20:51:05.800 XML unknown attribute @170: hut
+20:51:05.800 XML unknown attribute @181: keksx
+20:51:05.800 XML unknown attribute @188: y
+20:51:05.991 I2C: incomplete packet, 1 bytes dropped
+20:51:05.991 I2C: incomplete packet, 1 bytes dropped
+20:51:05.991 I2C: incomplete packet, 31 bytes dropped
+20:51:06.118 I2C: incomplete packet, 3 bytes dropped
+20:51:06.118 XML unknown attribute @250: x
+20:51:06.246 XML unknown attribute @257: y
+20:51:06.246 XML unknown attribute @276: style
+20:51:06.309 XML unknown attribute @298: caption
+20:51:06.309 XML unexpected close @313: label
+20:51:06.428 Confirming 0 data points
+20:51:06.496 data points 0..4 being queried, total size 0
+# COM5 log end 2026-12-20T20:51:41.9987176+01:00

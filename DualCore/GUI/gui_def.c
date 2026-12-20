@@ -10,7 +10,7 @@
 #include "../GUI/gui_ops.h"
 #include "../GUI/variant.h"
 #include "../GUI/lvgl_update.h"
-#include "xml_feeder.h"
+
 
 #include "system/ipc_msg.h"
 #include <stdio.h>
@@ -238,11 +238,8 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
           scr = lv_scr_act();
         } 
 
-       /* handle reset first */
-        if ( SCREEN_HAS_PROP(act, SCREEN_RESET) && act->resetoninit ) {
-          GUI_Reset_GUI_Core1();
-        } 
-
+        /* a possible reset is handeled before this routine is called */
+ 
     	/* set screen properties */
 /*  1 */
         if ( SCREEN_HAS_PROP(act, SCREEN_ROTATE))       { V_Set_U16(&v, act->rotation);     LVGL_update_screen (scr, SCREEN_ROTATE, &v);      }
@@ -342,8 +339,11 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
     {
         /* delete LVGL object first */
         lv_obj_delete(anyobj);
-        /* free object ptr */
-        my_free( anyobj );
+        /* COP***** 025 ***** the object was created by lv_xxx_create in LVGL's */
+        /* own memory and is freed by lv_obj_delete. my_free freed it twice    */
+        /* with the wrong allocator (heap corruption). Styles do not come here */
+        //COP***** 025 *****
+        // my_free( anyobj );
     }
 
 
@@ -360,20 +360,28 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
      *****************************************************************************/     
     static lv_obj_t * GUI_new_or_update_label ( GUI_Label_T *act, lv_obj_t *lbl  )
     {
-    	
+        //COP***** 023 *****
+        bool created = false;
 
         /* Check, whether label is already known to LVGL */
     	/* if not found, allocate space and init */
     	if ( !lbl ) { 
-          if ( !(lbl = GUI_Allocate( lbl, sizeof(lv_obj_t*))) ) return NULL;
-          lbl = lv_label_create(lv_screen_active());
+          /* COP***** 023 ***** the pointer from GUI_Allocate was overwritten by */
+          /* lv_label_create, 4 bytes heap lost per object. Check create result */
+          //COP***** 023 *****
+          if ( !(lbl = lv_label_create(lv_screen_active())) ) return NULL;
+          //COP***** 023 *****
+          created = true;
         }
- 
+
         /* A label has private data elements, get access to it */
         List_Elem_T *ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, GUI_ELEM_LABEL, lbl);
         void *privdata = ll ? ll->private_data : NULL;
         #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
-            if ( !ll) DEBUG_PUTS("Err: No private data for label");
+            /* COP***** 023 ***** on creation the list entry does not exist yet, */
+            /* the second call in GUI_create_entry_Core1 sets the private props  */
+            //COP***** 023 *****
+            if ( !ll && !created ) DEBUG_PUTS("Err: No private data for label");
         #endif
 
     	/* assign label  properties */
@@ -388,9 +396,9 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
         LVGL_update_label(lbl, LABEL_PIVOTX,      LABEL_HAS_PROP(act, LABEL_PIVOTX)      ? V_Set_U16 (&v, act->pivotx),&v          : NULL, privdata);
         LVGL_update_label(lbl, LABEL_PIVOTY,      LABEL_HAS_PROP(act, LABEL_PIVOTY)      ? V_Set_U16 (&v, act->pivoty),&v          : NULL, privdata);
         LVGL_update_label(lbl, LABEL_ROTATE,      LABEL_HAS_PROP(act, LABEL_ROTATE)      ? V_Set_I16 (&v, act->rot_angle),&v       : NULL, privdata);
-        LVGL_update_label(lbl, LABEL_Y0,          LABEL_HAS_PROP(act, LABEL_Y0)          ? V_Set_U16 (&v, act->y0),&v              : NULL, privdata);
         LVGL_update_label(lbl, LABEL_CURVAL,      LABEL_HAS_PROP(act, LABEL_CURVAL)      ? V_Set_I32 (&v, act->ind_value),&v       : NULL, privdata);
         LVGL_update_label(lbl, LABEL_SCALEFACTOR, LABEL_HAS_PROP(act, LABEL_SCALEFACTOR) ? V_Set_I8  (&v, act->ind_scalefactor),&v : NULL, privdata);
+        /* 11 */ 
         LVGL_update_label(lbl, LABEL_FORMATSTR,   LABEL_HAS_PROP(act, LABEL_FORMATSTR)   ? V_Set_CStr(&v, act->ind_formatstr),&v   : NULL, privdata);
 
         //GUI_dump_coords(lbl);
@@ -413,8 +421,10 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
     {
     	/* Check, whether ARC is already created in LVGL */
     	if ( !arc ) { 
-          if ( !(arc = GUI_Allocate( arc, sizeof(lv_obj_t*))) ) return NULL;
-          arc = lv_arc_create(lv_screen_active());
+          /* COP***** 023 ***** the pointer from GUI_Allocate was overwritten by */
+          /* lv_arc_create, 4 bytes heap lost per object. Check create result   */
+          //COP***** 023 *****
+          if ( !(arc = lv_arc_create(lv_screen_active())) ) return NULL;
           lv_obj_clear_flag(arc, LV_OBJ_FLAG_CLICKABLE);
           lv_obj_remove_style(arc, NULL, LV_PART_KNOB);   
         }
@@ -431,8 +441,8 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
         if ( ARC_HAS_PROP(act, ARC_BGSTART))  { V_Set_I16(&v, act->bg_start); LVGL_update_arc(arc, ARC_BGSTART, &v); }
         if ( ARC_HAS_PROP(act, ARC_BGEND))    { V_Set_I16(&v, act->bg_end);   LVGL_update_arc(arc, ARC_BGEND, &v); }
         if ( ARC_HAS_PROP(act, ARC_MINVAL))   { V_Set_I16(&v, act->minval);   LVGL_update_arc(arc, ARC_MINVAL, &v); }
-        if ( ARC_HAS_PROP(act, ARC_MAXVAL))   { V_Set_I16(&v, act->maxval);   LVGL_update_arc(arc, ARC_MINVAL, &v); }
-        if ( ARC_HAS_PROP(act, ARC_CURVAL))   { V_Set_I16(&v, act->curval);   LVGL_update_arc(arc, ARC_MINVAL, &v); }
+        if ( ARC_HAS_PROP(act, ARC_MAXVAL))   { V_Set_I16(&v, act->maxval);   LVGL_update_arc(arc, ARC_MAXVAL, &v); }
+        if ( ARC_HAS_PROP(act, ARC_CURVAL))   { V_Set_I16(&v, act->curval);   LVGL_update_arc(arc, ARC_CURVAL, &v); }
 
         //GUI_dump_coords(arc);
         return arc;
@@ -453,17 +463,26 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
      *****************************************************************************/     
     static lv_obj_t* GUI_new_or_update_scale ( GUI_Scale_T *act, lv_obj_t *scale )
     {
+        //COP***** 023 *****
+        bool created = false;
     	/* Check, whether scale is already created in LVGL */
-    	if ( !scale ) { 
-          if ( !(scale = GUI_Allocate( scale, sizeof(lv_obj_t*))) ) return NULL;
-          scale = lv_scale_create(lv_screen_active());
+    	if ( !scale ) {
+          /* COP***** 023 ***** the pointer from GUI_Allocate was overwritten by */
+          /* lv_scale_create, 4 bytes heap lost per object. Check create result */
+          //COP***** 023 *****
+          if ( !(scale = lv_scale_create(lv_screen_active())) ) return NULL;
+          //COP***** 023 *****
+          created = true;
         }
 
         /* A scale has private data elements, get access to it */
         List_Elem_T *ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, GUI_ELEM_SCALE, scale);
         void *privdata = ll ? ll->private_data : NULL;
         #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
-            if ( !ll) DEBUG_PUTS("Err: No private data for scale");
+            /* COP***** 023 ***** on creation the list entry does not exist yet, */
+            /* the second call in GUI_create_entry_Core1 sets the private props  */
+            //COP***** 023 *****
+            if ( !ll && !created ) DEBUG_PUTS("Err: No private data for scale");
         #endif
 
     	/* assign scale properties */
@@ -510,8 +529,10 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
     {
     	/* Check, whether scale is already created in LVGL */
     	if ( !img ) { 
-          if ( !(img = GUI_Allocate( img, sizeof(lv_obj_t*))) ) return NULL;
-          img = lv_img_create(lv_screen_active());
+          /* COP***** 023 ***** the pointer from GUI_Allocate was overwritten by */
+          /* lv_img_create, 4 bytes heap lost per object. Check create result   */
+          //COP***** 023 *****
+          if ( !(img = lv_img_create(lv_screen_active())) ) return NULL;
         }
         /* 1 */
         if ( IMAGE_HAS_PROP(act, IMAGE_IMAGE))          lv_image_set_src(img, act->image);
@@ -630,6 +651,8 @@ static void *GUI_Allocate ( void *obj_in, size_t size ) {
           case GUI_ELEM_SCALE:
           case GUI_ELEM_IMAGE:
              GUI_delete_obj( (lv_obj_t *)lvgl_obj );
+          case GUI_ELEM_SCREEN:
+             /* Screen cannot be deleted */ 
             break;
           default:
             printf("Err: No LVGL Delete handler for LVGL %s\n", Editinfo[editdata->gui_elem_type].name);
@@ -672,21 +695,31 @@ struct TxInfoT {
     }
 
  
-    /* Buffer to send one GUI element */
-    static IPC_GUI_Xfer_Buff_T sendbuf;
+    /* COP***** 012 *****
+     * no own send buffer anymore: GUI element is packed directly into the IPC
+     * transfer buffer, see GUI_Create_or_update_LVGL_Core0
+     */
 
-    /******************************************************************************
-     * @brief  Core0 Implementation of "GUI_Create_or_update_LVGL":
-     *         just send the GUI_Item data via IPC to Core 1, regadrless whether 
-     *         new or opdated
-     * @param  data     - raw GUI element data
-     * @param  editdata - edit receipe for raw data
-     * @retval untyped ptr to updated or new created LVGL obj or NULL, if creation failed
-     ******************************************************************************/
+    /***************************************************************************
+    * @brief  Core0 Implementation of "GUI_Create_or_update_LVGL":
+    *         just send the GUI_Item data via IPC to Core 1, regadrless whether
+    *         new or opdated
+    * @param  data     - raw GUI element data
+    * @param  editdata - edit receipe for raw data
+    * @retval untyped ptr to updated or new created LVGL obj or NULL, if creation failed
+    ***************************************************************************/
     void GUI_Create_or_update_LVGL_Core0(uint8_t *data, const GUI_Edit_T *editdata)
     {
-        /* pack GUI Element and initiate transfer, which is done asynchronally */
-        if ( IPC_Pack_Transferbuf(&sendbuf, data, editdata, 0 ) ) Core0_Send_Gui_Elem ( &sendbuf, NULL );
+        /* COP***** 012 *****
+         * pack GUI Element directly into IPC buffer and initiate transfer, which
+         * is done asynchronally. Buffer is NULL, while another IPC msg is running
+         */
+        IPC_GUI_Xfer_Buff_T *txbuf = (IPC_GUI_Xfer_Buff_T *)IPC_Core0_TxBuf();
+        if ( !txbuf ) {
+            printf("Err: IPC busy, %s not sent\n", Editinfo[editdata->gui_elem_type].name);
+            return;
+        }
+        if ( IPC_Pack_Transferbuf(txbuf, data, editdata, 0 ) ) Core0_Send_Gui_Elem ( txbuf, NULL );
    }
 
  
@@ -743,7 +776,8 @@ struct TxInfoT {
 
       /* and create GUI-Element */
       #if DEBUG_GUIDEF > 0
-          DEBUG_PRINTF("Received GUI element of type %s\n", Editinfo[recvbuf.elem_type].name);
+          //COP***** 023 *****
+          DEBUG_PRINTF("Received GUI element of type %s @%lu ms\n", Editinfo[recvbuf.elem_type].name, (unsigned long)get_ms_since_start());
       #endif
 
       if ( recvbuf.bDelete ) 
@@ -851,23 +885,28 @@ struct TxInfoT {
 
         DPList_Elem_T *ret = DP_Setup_ListElem(temp->dpname, temp->guielemname, temp->propertyname);
         if ( !ret ) {
-            output_printf("Datapoint %s creation error\n", temp->dpname);
+              i2c_printf("Datapoint %s creation error\n", temp->dpname);
             return;
         }
 
         if ( !Editinfo[ret->elemtype].bHasDatapoints ) {
-            output_printf("Datapoints not allowed for %s\n", Editinfo[ret->elemtype].name);
+            i2c_printf("Datapoints not allowed for %s\n", Editinfo[ret->elemtype].name);
             return;
         }
 
         if ( DP_Find(GUI_Dp_list) ) {
-            output_printf("Datapoint %s defined twice\n", temp->dpname);
+            i2c_printf("Datapoint %s defined twice\n", temp->dpname);
             return;
         }
         
         DP_Append(&GUI_Dp_list);  
 
     }
+    static bool GUI_screen_has_reset ( GUI_Screen_T *act )
+    {
+       return SCREEN_HAS_PROP(act, SCREEN_RESET) && act->resetoninit;
+    }
+
 
     /******************************************************************************
      * @brief  Store a completely new GUI-Element into global GUI element list
@@ -893,6 +932,15 @@ struct TxInfoT {
       const GUI_Edit_T *edit = Find_EditInfoByType( gui_elem );
       if ( !edit ) return;
 
+      /* If GUI element is screen, check for "reset" first */
+      if ( gui_elem == GUI_ELEM_SCREEN)  {
+        if ( GUI_screen_has_reset((GUI_Screen_T *)data) ) {
+            #if DEBUG_GUIEDIT > 0 
+                DEBUG_PUTS("Resetting GUI...");
+            #endif
+            GUI_Reset_GUI_Core1();
+        }
+      }
       /* find position of "name" field in raw data */
       char *name = (char *)(data + edit->name_ofs);
 

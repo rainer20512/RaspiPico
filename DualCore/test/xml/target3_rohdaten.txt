@@ -1,0 +1,1015 @@
+﻿##### A) target_log3_COM5.txt um 21:19:03.383 (styletest), 40 davor / 20 danach
+  (Treffer '21:19:03.383' in Zeile 32 der Datei)
+# COM5 log start 2026-12-20T21:17:57.6061305+01:00
+# COM5 opened 2026-12-20T21:17:57.6385339+01:00
+21:18:12.761 Sending Version bin 1056
+21:18:15.145 Confirming 4 data points
+21:18:15.209 data points 0..4 being queried, total size 88
+21:18:17.660 Sending Version bin 1056
+21:18:17.822 XML unknown element @11: component
+21:18:19.608 XML syntax error @552 (4)
+21:18:20.022 XML unknown element @675: component
+21:18:20.148 Confirming 4 data points
+21:18:20.180 data points 0..4 being queried, total size 88
+21:18:22.817 Sending Version bin 1056
+21:18:25.843 Confirming 0 data points
+21:18:28.888 Sending Version bin 1056
+21:18:30.072 Confirming 0 data points
+21:18:32.878 Sending Version bin 1056
+21:18:34.806 Confirming 1 data points
+21:18:34.870 data points 0..4 being queried, total size 22
+21:18:37.940 Sending Version bin 1056
+21:18:43.736 Confirming 3 data points
+21:18:43.800 data points 0..4 being queried, total size 66
+21:18:46.977 Sending Version bin 1056
+21:18:51.639 Confirming 1 data points
+21:18:51.687 data points 0..4 being queried, total size 22
+21:18:54.146 Sending Version bin 1056
+21:18:57.071 Confirming 1 data points
+21:18:57.138 data points 0..4 being queried, total size 22
+21:19:00.138 Sending Version bin 1056
+21:19:00.653 Confirming 1 data points
+21:19:00.715 data points 0..4 being queried, total size 22
+21:19:03.126 Sending Version bin 1056
+21:19:03.383 I2C: 2 incomplete or bad packets
+21:19:03.511 XML unknown element @55: style
+21:19:04.042 XML unknown element @194: style
+21:19:04.552 XML unknown element @357: style
+21:19:05.194 XML unknown element @568: label
+21:19:05.499 XML unknown element @647: arc
+21:19:06.012 XML unexpected close @801: screen
+21:19:06.142 Confirming 1 data points
+21:19:06.173 data points 0..4 being queried, total size 22
+21:19:09.297 Sending Version bin 1056
+21:19:12.496 Confirming 1 data points
+21:19:12.560 data points 0..4 being queried, total size 22
+21:19:15.335 Sending Version bin 1056
+21:19:16.794 XML unknown attribute @160: hut
+21:19:16.922 XML unknown attribute @171: keksx
+21:19:16.922 XML unknown attribute @178: y
+21:19:17.388 I2C: 4 incomplete or bad packets
+21:19:17.388 XML syntax error @193 (5)
+21:19:17.885 Confirming 1 data points
+21:19:17.952 data points 0..4 being queried, total size 22
+# COM5 log stop 2026-12-20T21:19:28.2007624+01:00
+
+##### A) target_log3_COM5.txt um 21:19:17.388 (test), 40 davor / 20 danach
+  (Treffer '21:19:17.388' in Zeile 48 der Datei)
+21:18:19.608 XML syntax error @552 (4)
+21:18:20.022 XML unknown element @675: component
+21:18:20.148 Confirming 4 data points
+21:18:20.180 data points 0..4 being queried, total size 88
+21:18:22.817 Sending Version bin 1056
+21:18:25.843 Confirming 0 data points
+21:18:28.888 Sending Version bin 1056
+21:18:30.072 Confirming 0 data points
+21:18:32.878 Sending Version bin 1056
+21:18:34.806 Confirming 1 data points
+21:18:34.870 data points 0..4 being queried, total size 22
+21:18:37.940 Sending Version bin 1056
+21:18:43.736 Confirming 3 data points
+21:18:43.800 data points 0..4 being queried, total size 66
+21:18:46.977 Sending Version bin 1056
+21:18:51.639 Confirming 1 data points
+21:18:51.687 data points 0..4 being queried, total size 22
+21:18:54.146 Sending Version bin 1056
+21:18:57.071 Confirming 1 data points
+21:18:57.138 data points 0..4 being queried, total size 22
+21:19:00.138 Sending Version bin 1056
+21:19:00.653 Confirming 1 data points
+21:19:00.715 data points 0..4 being queried, total size 22
+21:19:03.126 Sending Version bin 1056
+21:19:03.383 I2C: 2 incomplete or bad packets
+21:19:03.511 XML unknown element @55: style
+21:19:04.042 XML unknown element @194: style
+21:19:04.552 XML unknown element @357: style
+21:19:05.194 XML unknown element @568: label
+21:19:05.499 XML unknown element @647: arc
+21:19:06.012 XML unexpected close @801: screen
+21:19:06.142 Confirming 1 data points
+21:19:06.173 data points 0..4 being queried, total size 22
+21:19:09.297 Sending Version bin 1056
+21:19:12.496 Confirming 1 data points
+21:19:12.560 data points 0..4 being queried, total size 22
+21:19:15.335 Sending Version bin 1056
+21:19:16.794 XML unknown attribute @160: hut
+21:19:16.922 XML unknown attribute @171: keksx
+21:19:16.922 XML unknown attribute @178: y
+21:19:17.388 I2C: 4 incomplete or bad packets
+21:19:17.388 XML syntax error @193 (5)
+21:19:17.885 Confirming 1 data points
+21:19:17.952 data points 0..4 being queried, total size 22
+# COM5 log stop 2026-12-20T21:19:28.2007624+01:00
+
+##### B) target3_raspi_labeltest_out.txt komplett
+Expecting pckt of len 2 
+Slave Version: 1.1.0
+Send 488 chars in 16 I2C-Transfers
+Expecting pckt of len 6 
+1 data points, 5 per transfer
+Expecting pckt of len 22 
+1 Data points received
+Datapoint 65408: ID=65535, N=ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿVGL V9.4.0
+,T=65535
+
+##### B) Hexdump target3_raspi_labeltest_out.txt (i2crunner gibt die Rohbytes nicht aus, nur der Text mit %d/%16s)
+0000  45 78 70 65 63 74 69 6e 67 20 70 63 6b 74 20 6f  Expecting pckt o
+0010  66 20 6c 65 6e 20 32 20 0a 53 6c 61 76 65 20 56  f len 2 .Slave V
+0020  65 72 73 69 6f 6e 3a 20 31 2e 31 2e 30 0a 53 65  ersion: 1.1.0.Se
+0030  6e 64 20 34 38 38 20 63 68 61 72 73 20 69 6e 20  nd 488 chars in 
+0040  31 36 20 49 32 43 2d 54 72 61 6e 73 66 65 72 73  16 I2C-Transfers
+0050  0a 45 78 70 65 63 74 69 6e 67 20 70 63 6b 74 20  .Expecting pckt 
+0060  6f 66 20 6c 65 6e 20 36 20 0a 31 20 64 61 74 61  of len 6 .1 data
+0070  20 70 6f 69 6e 74 73 2c 20 35 20 70 65 72 20 74   points, 5 per t
+0080  72 61 6e 73 66 65 72 0a 45 78 70 65 63 74 69 6e  ransfer.Expectin
+0090  67 20 70 63 6b 74 20 6f 66 20 6c 65 6e 20 32 32  g pckt of len 22
+00a0  20 0a 31 20 44 61 74 61 20 70 6f 69 6e 74 73 20   .1 Data points 
+00b0  72 65 63 65 69 76 65 64 0a 44 61 74 61 70 6f 69  received.Datapoi
+00c0  6e 74 20 36 35 34 30 38 3a 20 49 44 3d 36 35 35  nt 65408: ID=655
+00d0  33 35 2c 20 4e 3d ff ff ff ff ff ff ff ff ff ff  35, N=..........
+00e0  ff ff ff ff ff ff ff ff 56 47 4c 20 56 39 2e 34  ........VGL V9.4
+00f0  2e 30 0a 2c 54 3d 36 35 35 33 35 0a              .0.,T=65535.
+##### B) target3_raspi_labeltest_err.txt
+XML-Parser V1.1.0 on LVGL V9.4.0
+
+##### B) COM5 labeltest-Lauf (Start 21:18:32.525, Ende ~21:18:35.6)
+21:18:32.878 Sending Version bin 1056
+21:18:34.806 Confirming 1 data points
+21:18:34.870 data points 0..4 being queried, total size 22
+21:18:37.940 Sending Version bin 1056
+##### B) COM10 labeltest-Lauf
+21:18:33.263 Received GUI element of type Screen
+21:18:33.302 Resetting GUI...
+21:18:33.302 Core1: GUI-Reset start ...
+21:18:33.302 Screen Default deleted
+21:18:33.302 Image Image01 deleted
+21:18:33.302 Style Labelstyle reset
+21:18:33.302 Style ImgMain reset
+21:18:33.303 Style ScaleMajor reset
+21:18:33.303 Style ScaleMinor reset
+21:18:33.303 Core1: GUI-Reset finished
+21:18:33.303 Core1: Screen Default created
+21:18:33.871 Received GUI element of type Style
+21:18:33.872 Core1: Style Labelstyle updated
+21:18:34.215 Received GUI element of type Label
+21:18:34.215 Err: No private data for label
+21:18:34.215 Core1: Label Label03 created
+21:18:34.806 Received GUI element of type Datapoint
+21:18:34.806 N=V3, G=Label03, P=rotate
+
+##### C) Raspi ~/i2c/src (Stand nach Ã„nderung 21:12)
+=== packager.c: Funktionen
+51:static bool ReadFixedSizePacket ( uint8_t fixedsize ) 
+71:int ReadFlexSizePacket ( uint8_t expectedsize ) 
+96:uint8_t *GetReadBuffer ( void ) 
+105:static void WritePacket ( void ) 
+123:static bool PackWriteWrapper ( uint8_t flags, uint8_t *rawdata, uint8_t datalen )
+141:void SendRawData(uint8_t *rawdata, uint8_t datalen)
+156:bool WaitForSlaveIdle(void )
+184:void SendParserReset(void)
+197:bool SlaveHasData ( uint8_t *datalen )
+221:bool Get_Version_Info(void )
+274:bool Get_DP_Info(void )
+332:bool Get_DPs(void )
+----- Get_DP_Info
+packager.c:274: bool Get_DP_Info(void )
+packager.c:275: {
+packager.c:276: 		bool ret;
+packager.c:277: 		uint8_t datalen;
+packager.c:278: 		uint32_t stop_time;
+packager.c:279: 		#if DEBUG_PKG	
+packager.c:280: 				uint32_t start_time = timestamp_u32();
+packager.c:281: 		#endif
+packager.c:282: 		
+packager.c:283: 
+packager.c:284: 	  // WaitForSlaveIdle();
+packager.c:285: 	  
+packager.c:286: 		stop_time = timestamp_u32() + I2C_WAITIDLETIMEOUTMS;
+packager.c:287: 		/* Query Data point info */
+packager.c:288: 		PackWriteWrapper(I2C_CMD_QRY_DPINFO, NULL, 0 );
+packager.c:289: 		WritePacket();
+packager.c:290: 		
+packager.c:291: 		/* Wait some time to allow slave to setup answer */
+packager.c:292: 		// usleep(I2C_QRY_ANSWER_WAITMS*1000);
+packager.c:293: 
+packager.c:294: 		/* Read header */
+packager.c:295: 		ret = ReadFixedSizePacket(0);
+packager.c:296: 		if ( !ret ) return false;
+packager.c:297:     if ( ! SlaveHasData(&datalen ) ) {
+packager.c:298: 	  		fprintf(stderr,"Err in Get_DP_info: No slave data\n");
+packager.c:299: 	  		return false;
+packager.c:300:     }	
+packager.c:301: 		printf("Expecting pckt of len %d \n", datalen);
+packager.c:302: 			
+packager.c:303: 		int size = ReadFlexSizePacket(datalen);
+packager.c:304: 		if ( ! size ) {
+packager.c:305: 				fprintf(stderr,"Err in Get_DP_info: zero size\n");
+packager.c:306: 				return false;
+packager.c:307: 		}			
+packager.c:308:   	if ( size != sizeof(I2C_DPinfo_Answer_T) ) {
+packager.c:309: 				fprintf(stderr,"Err in Get_DP_info: Answer size mismatch\n");
+packager.c:310: 				return false;
+packager.c:311: 		}
+packager.c:312: 
+packager.c:313: 		// I2C_DPinfo_Answer_T *buf = *(I2C_DPinfo_Answer_T *)GetReadBuffer();
+packager.c:314: 		DPinfo = *(I2C_DPinfo_Answer_T *)GetReadBuffer();
+packager.c:315: 		
+packager.c:316: 		/* check for correct size of transfer buffer */
+packager.c:317: 		if ( DPinfo.txbuf_size != sizeof(I2C_DP_Transfer_T) ) {
+packager.c:318: 				fprintf(stderr,"Err in Get_DP_info: Transfer buffer size mismatch\n");
+packager.c:319: 				return false;
+packager.c:320: 		}
+packager.c:321: 		printf("%d data points, %d per transfer\n", DPinfo.num_dp_total, DPinfo.num_dp_per_transfer);
+packager.c:322: 		return true;
+packager.c:323: }	 
+
+----- Get_DPs
+packager.c:332: bool Get_DPs(void )
+packager.c:333: {
+packager.c:334: 		I2C_DP_Query_T qry;
+packager.c:335: 		bool ret;
+packager.c:336: 		uint8_t datalen;
+packager.c:337: 		uint32_t stop_time;
+packager.c:338: 		#if DEBUG_PKG	
+packager.c:339: 				uint32_t start_time = timestamp_u32();
+packager.c:340: 		#endif
+packager.c:341: 		
+packager.c:342: 
+packager.c:343: 	  
+packager.c:344: 		usleep(I2C_QRY_ANSWER_WAITMS*1000);
+packager.c:345: 		stop_time = timestamp_u32() + I2C_WAITIDLETIMEOUTMS;
+packager.c:346: 		for (  uint32_t i=0; i < DPinfo.num_dp_total; ) {
+packager.c:347: 	  		qry.num_first_dp = i;
+packager.c:348: 	  		qry.count = DPinfo.num_dp_per_transfer;
+packager.c:349: 				PackWriteWrapper(I2C_CMD_GET_DP, (uint8_t *)&qry, sizeof(I2C_DP_Query_T));
+packager.c:350: 				WritePacket();
+packager.c:351: 
+packager.c:352: 				/* Read header */
+packager.c:353: 				ret = ReadFixedSizePacket(0);
+packager.c:354: 				if ( !ret ) return false;
+packager.c:355: 		    if ( ! SlaveHasData(&datalen ) ) {
+packager.c:356: 			  		fprintf(stderr,"Err in Get_DPs: No slave data\n");
+packager.c:357: 			  		return false;
+packager.c:358: 		    }	
+packager.c:359: 				printf("Expecting pckt of len %d \n", datalen);
+packager.c:360: 					
+packager.c:361: 				int size = ReadFlexSizePacket(datalen);
+packager.c:362: 				if ( ! size ) {
+packager.c:363: 						fprintf(stderr,"Err in Get_DPs: zero size\n");
+packager.c:364: 						return false;
+packager.c:365: 				}	
+packager.c:366: 				int num = size / sizeof(I2C_DP_Transfer_T);
+packager.c:367: 				if ( num * sizeof(I2C_DP_Transfer_T) != size ) {
+packager.c:368: 						fprintf(stderr,"Err in Get_DPs: bad total size(%d) with blocksize %d\n", size, (int)sizeof(I2C_DP_Transfer_T) );
+packager.c:369: 						return false;
+packager.c:370: 				}	
+packager.c:371: 				printf("%d Data points received\n", num );
+packager.c:372: 				I2C_DP_Transfer_T *buf = (I2C_DP_Transfer_T *)GetReadBuffer(); 
+packager.c:373: 				for ( int j = 0; j < num; j++ ) {
+packager.c:374: 					printf("Datapoint %d: ID=%d, N=%16s,T=%d\n", buf->ordinal_num, buf->DP_Id, buf->DP_name, buf->DP_datatype);
+packager.c:375: 					buf++;
+packager.c:376: 			  }			  		
+packager.c:377: 				
+packager.c:378: 				i += DPinfo.num_dp_per_transfer;
+packager.c:379: 		}
+packager.c:380: 
+packager.c:381: 		return true;
+packager.c:382: }	 
+
+----- sendbuf_flush
+main.c:44: void sendbuf_flush(int i2c_addr)
+main.c:45: {
+main.c:46: 		uint8_t datalen;
+main.c:47: 
+main.c:48: 		/* Wait for pending read operations from preceeding calls to finish */
+main.c:49: 		usleep(100000);
+main.c:50: 		/* First Wait for Slave Idle */
+main.c:51: 		if ( !WaitForSlaveIdle() ) {
+main.c:52: 				fprintf(stderr, "Cannot determine slave status, not send\n");
+main.c:53: 				return;
+main.c:54: 		}
+main.c:55: 
+main.c:56: 		/* Then read slave data, if available */
+main.c:57: 		if ( SlaveHasData(&datalen) ) {
+main.c:58: 				msgbuf_get(datalen);
+main.c:59: 				// usleep(100000);
+main.c:60: 		}
+main.c:61: 		
+main.c:62: 		/* any data to send at all? */
+main.c:63: 		if ( SENDBUF_EMPTY() ) return;	 
+main.c:64:  
+main.c:65:  		SendRawData(sendbuf, sendbufidx);
+main.c:66:  		char_count += sendbufidx;
+main.c:67:  		send_count += 1;
+main.c:68:  		SENDBUF_INIT();
+main.c:69: 
+main.c:70:     /*
+main.c:71: 		msgbuf_get(i2c_addr);
+main.c:72: 		usleep(250000);
+main.c:73: 		*/
+main.c:74: }
+
+----- WaitForSlaveIdle
+packager.c:156: bool WaitForSlaveIdle(void )
+packager.c:157: {
+packager.c:158: 		bool ret;
+packager.c:159: 		uint32_t stop_time;
+packager.c:160: 		#if DEBUG_PKG	
+packager.c:161: 				uint32_t start_time = timestamp_u32();
+packager.c:162: 		#endif
+packager.c:163: 		
+packager.c:164: 		stop_time = timestamp_u32() + I2C_WAITIDLETIMEOUTMS;
+packager.c:165: 		PackWriteWrapper(TXFLAG_QRY_STATUS, NULL, 0 );
+packager.c:166: 		/* Query Status repeatedly as long as busy flag is set */
+packager.c:167: 		/* and status wait timeour not reached */
+packager.c:168: 		do {
+packager.c:169: 				WritePacket();
+packager.c:170: 				ret = ReadFixedSizePacket(0);
+packager.c:171: 				if ( (i2c_rd.rdflags & I2C_SLAVEFLAG_BUSY) == 0 ) break;
+packager.c:172: 				usleep(IDLESCANWAITMS*1000);
+packager.c:173: 		} while ( ret && timestamp_u32() <= stop_time );
+packager.c:174: 
+packager.c:175: 		#if DEBUG_PKG	
+packager.c:176: 	    	printf("%dms waiting for slave idle, got %d\n",timestamp_u32() - start_time, i2c_rd.rdflags); 
+packager.c:177: 		#endif
+packager.c:178: 		return (i2c_rd.rdflags & I2C_SLAVEFLAG_BUSY) == 0;		
+packager.c:179: }	 
+
+----- main.c sendtxtfile
+main.c:82: void sendtxtfile(int i2c_addr)
+main.c:83: {
+main.c:84: 		char ch;
+main.c:85: 	
+main.c:86: 		SENDBUF_INIT();
+main.c:87: 		ws_counter = qm_counter = 0;
+main.c:88: 		while (read(txtfile, &ch, 1) > 0) {
+main.c:89: 				if ( ch == '"' ) qm_counter++;
+main.c:90: 			  /* don't alter text within quotes */
+main.c:91: 				if ( OUTSIDE_QUOTES() ) {
+main.c:92: 					if ( DO_STRIPPING ) {
+main.c:93: 							/* only keep one whitespace character in a sequence */ 	
+main.c:94: 							if ( IS_WHITESPACE(ch) ) {
+main.c:95: 									if ( ws_counter++ > 0 ) continue; 
+main.c:96: 							} else {
+main.c:97: 									ws_counter = 0;
+main.c:98: 							}
+main.c:99: 					}
+main.c:100: 				}
+main.c:101: 				sendbuf_put(ch);
+main.c:102: 				if ( SENDBUF_FULL() ) {
+main.c:103: 						sendbuf_flush(i2c_addr);
+main.c:104: 				}
+main.c:105: 		}
+main.c:106: 			
+main.c:107: 	/* send termination char and flush rest of buffer */
+main.c:108: 	sendbuf_put(TERMINATION_CHAR);
+main.c:109: 	sendbuf_flush(i2c_addr);
+main.c:110: 	/* maybe the last flush generated output data,get it */
+main.c:111: 	sendbuf_flush(i2c_addr);
+main.c:112: }
+
+----- main.c main()
+main.c:117: int main ( int argc, char *argv[] )
+main.c:118: {
+main.c:119: 	
+main.c:120: /*
+main.c:121: 		printf("Start=%d\n", timestamp_u32() );
+main.c:122: 		uint32_t stop_time = timestamp_u32()+1000;
+main.c:123: 		while ( timestamp_u32() < stop_time );
+main.c:124: 		printf("Stop=%d\n", timestamp_u32() );
+main.c:125: */
+main.c:126: 		
+main.c:127: 		void usage(void) {
+main.c:128: 			printf("%s <i2c addr> <file>\n", argv[0] );
+main.c:129: 		}
+main.c:130: 
+main.c:131: 		if ( argc < 2 ) { usage(); exit(1); }
+main.c:132: 
+main.c:133: 		i2c_addr = atoi(argv[1]);
+main.c:134: 		
+main.c:135:     /* open ic2 device file */
+main.c:136:     i2c_handle = I2C_IO_Open(1, i2c_addr);
+main.c:137:     if ( i2c_handle < 0 ) exit(1);
+main.c:138: 		 
+main.c:139: 		I2C_IO_SetTimeout( i2c_handle, I2C_TIMEOUTMS );
+main.c:140: 
+main.c:141: 
+main.c:142: 		Get_Version_Info();
+main.c:143: 
+main.c:144: 		txtfile = TxtFileOpen(argv[2]);
+main.c:145: 		if ( txtfile >= 0 ) {
+main.c:146: 			SendParserReset();
+main.c:147: 			sendtxtfile(i2c_addr);
+main.c:148: 
+main.c:149: 			TxtFileClose(txtfile);
+main.c:150: 	  }
+main.c:151:   	
+main.c:152: 		printf("Send %d chars in %d I2C-Transfers\n", char_count, send_count);
+main.c:153: 
+main.c:154: 		Get_DP_Info();
+main.c:155: 		
+main.c:156: 		Get_DPs();
+main.c:157: 		
+main.c:158: 		I2C_IO_Close(i2c_handle);
+main.c:159: 		
+main.c:160: 		
+main.c:161: 		
+main.c:162: }
+
+----- grep Get_Version_Info/SendParserReset/WaitForSlaveIdle
+main.c:44:void sendbuf_flush(int i2c_addr)
+main.c:51:		if ( !WaitForSlaveIdle() ) {
+main.c:103:						sendbuf_flush(i2c_addr);
+main.c:109:	sendbuf_flush(i2c_addr);
+main.c:111:	sendbuf_flush(i2c_addr);
+main.c:142:		Get_Version_Info();
+main.c:146:			SendParserReset();
+main.c:154:		Get_DP_Info();
+main.c:156:		Get_DPs();
+packager.c:139: * be sure, slave is in idle before send, by using "WaitForSlaveIdle" eg
+packager.c:156:bool WaitForSlaveIdle(void )
+packager.c:184:void SendParserReset(void)
+packager.c:194: * call of this routine is vaild only, if "WaitForSlaveIdle" has
+packager.c:221:bool Get_Version_Info(void )
+packager.c:274:bool Get_DP_Info(void )
+packager.c:284:	  // WaitForSlaveIdle();
+packager.c:332:bool Get_DPs(void )
+packager.c:356:			  		fprintf(stderr,"Err in Get_DPs: No slave data\n");
+packager.c:363:						fprintf(stderr,"Err in Get_DPs: zero size\n");
+packager.c:368:						fprintf(stderr,"Err in Get_DPs: bad total size(%d) with blocksize %d\n", size, (int)sizeof(I2C_DP_Transfer_T) );
+packager.h:59:void    SendParserReset     (void);
+packager.h:63:bool 		WaitForSlaveIdle		(void );
+packager.h:65:bool 		Get_Version_Info		(void );
+packager.h:66:bool 		Get_DP_Info					(void );
+packager.h:67:bool 		Get_DPs							(void );
+
+##### D) DualCore\XML\xml_feeder.c Zeilen 60-300 (Puffer, outbuf_binary, send_Version_info, send_DP_info, send_DPs, handle_inbuf)
+  60: /*
+  61:  * Output: the master reads length byte, flag byte and data bytes, one byte
+  62:  * per I2C_SLAVE_REQUEST. out_idx is the index of the next byte to send
+  63:  * (0=length, 1=flags, 2..=data), out_sendlen the length sent in byte 0.
+  64:  * optr is the number of bytes in i2c_out.outbytes, text is appended there by
+  65:  * output_xxx in task context, while the I2C interrupt sends and removes it.
+  66:  */
+  67: static uint8_t  optr;                   /* write offset in i2c_out.outbytes */
+  68: static uint8_t  out_idx;                /* index of next byte to send       */
+  69: static uint8_t  out_sendlen;            /* length announced in byte 0       */
+  70: static bool     out_reading;            /* master read in progress          */
+  71: static bool     out_binary;             /* outbytes holds a binary answer   */
+  72: static uint8_t  out_lost;               /* number of text chars lost        */
+  73: 
+  74: volatile bool xml_reset_req = false;
+  75: /*** EOC ***/
+  76: 
+  77: #define TERMINATION_CHAR  0x04          /* special character that terminates XML input */
+  78: 
+  79: /* Some handy macros for inbuf (receive) control */
+  80: /* ( ie we (slave) receive data from i2c master  */
+  81: //COP***** 017 *****
+  82: #define INBUF_INIT()      do { iptr=0; in_bad=false; } while (0)
+  83: #define INBUF_COMPLETE()  (iptr == i2c_in.inlen + WRAPPER_EXCESS_BYTES)
+  84: #define INBUF_EMPTY()	  (iptr == 0)
+  85: 
+  86: /* Some handy macros for outbuf control */
+  87: /* ( ie data to be sent when we (slave) get a read request from i2c master  */
+  88: //COP***** 017 *****
+  89: #define OUTBUF_INIT()     do { optr=out_idx=out_sendlen=0; out_reading=out_binary=false; } while (0)
+  90: #define OUTBUF_FULL()	  (optr >= SLAVE_TXSIZE)
+  91: #define OUTBUF_EMPTY()	  (optr == 0)
+  92: #define OUTBUF_FREE()     (SLAVE_TXSIZE-optr)
+  93: 
+  94: /*******************************************************************************
+  95: * COP***** 017 *****
+  96: * @brief master is requesting slave status: Assemble it and prepare for
+  97: *        i2c slave read
+  98: * @note  executed in interrupt context
+  99: *        busy as long as there is unparsed input, an IPC message is in progress
+ 100: *        or a parser reset is pending
+ 101: *******************************************************************************/
+ 102: void send_slave_flags(void)
+ 103: {
+ 104:     i2c_out.outlen = i2c_out.outflags = 0;
+ 105:     if ( xml_reset_req || IPC_Busy() || !CBUF_EMPTY(in) ) i2c_out.outflags |= I2C_SLAVEFLAG_BUSY;
+ 106:     if ( !OUTBUF_EMPTY() )         i2c_out.outflags |= I2C_SLAVEFLAG_HASDATA;
+ 107:     out_idx = 0;
+ 108: }
+ 109: 
+ 110: /*******************************************************************************
+ 111: * COP***** 017 *****
+ 112: * @brief prepare output buffer for a binary answer
+ 113: * @note  executed in interrupt context
+ 114: *        pending text is overwritten, the number of lost chars is reported
+ 115: *        with the next text output
+ 116: *******************************************************************************/
+ 117: static void outbuf_binary(uint8_t len)
+ 118: {
+ 119:     if ( !out_binary && optr > 0 ) {
+ 120:         out_lost = ( out_lost + optr > 255 ? 255 : out_lost + optr );
+ 121:     }
+ 122:     OUTBUF_INIT();
+ 123:     optr             = len;
+ 124:     out_binary       = true;
+ 125:     i2c_out.outflags = I2C_SLAVEFLAG_HASDATA;
+ 126: }
+ 127: 
+ 128: /*******************************************************************************
+ 129: * COP***** 017 *****
+ 130: * @brief master is requesting Version info
+ 131: *        send it as binary
+ 132: * @note  executed in interrupt context
+ 133: *******************************************************************************/
+ 134: void send_Version_info(void)
+ 135: {
+ 136:     uint16_t ver = XML_PARSER_VERSION_BIN;
+ 137:     outbuf_binary(sizeof(ver));
+ 138:     memcpy(i2c_out.outbytes, &ver, sizeof(ver));
+ 139: 
+ 140:     #if DEBUG_PARSER > 0
+ 141:         DEBUG_PRINTF("Sending Version bin %d\n", ver);
+ 142:     #endif
+ 143: 
+ 144: }
+ 145: 
+ 146: /*******************************************************************************
+ 147: * COP***** 017 *****
+ 148: * @brief master is requesting slave status: Assemble it and prepare for
+ 149: *        i2c slave read
+ 150: * @note  executed in interrupt context
+ 151: *        datapoint list of Core1 may not be available yet (REF_Dp_list NULL)
+ 152: *******************************************************************************/
+ 153: void send_DP_info(void)
+ 154: {
+ 155:     outbuf_binary(sizeof(I2C_DPinfo_Answer_T));
+ 156:     I2C_DPinfo_Answer_T *ptr  = (I2C_DPinfo_Answer_T *)&i2c_out.outbytes;
+ 157:     ptr->num_dp_per_transfer  = DP_PER_XML_XFER;
+ 158:     ptr->num_dp_total         = ( REF_Dp_list ? DP_Count(GUI_DP_LIST) : 0 );
+ 159:     ptr->txbuf_size           = sizeof(I2C_DP_Transfer_T);
+ 160:     #if DEBUG_PARSER > 0
+ 161:         DEBUG_PRINTF("Confirming %d data points\n", ptr->num_dp_total);
+ 162:     #endif
+ 163: 
+ 164: }
+ 165: 
+ 166: /*******************************************************************************
+ 167: * COP***** 017 *****
+ 168: * @brief master is requesting slave status: Assemble it and prepare for
+ 169: *        i2c slave read
+ 170: * @note  executed in interrupt context
+ 171: *        count is limited to DP_PER_XML_XFER, so the answer always fits into
+ 172: *        i2c_out.outbytes
+ 173: *******************************************************************************/
+ 174: void send_DPs(void)
+ 175: {
+ 176:     uint16_t outsize = 0;
+ 177:     I2C_DP_Query_T qry = { 0, 0 };
+ 178:     /* Get query data, a too short query returns no datapoints */
+ 179:     if ( i2c_in.inlen >= sizeof(qry) ) memcpy(&qry, i2c_in.inbytes, sizeof(qry));
+ 180:     if ( qry.count > DP_PER_XML_XFER ) qry.count = DP_PER_XML_XFER;
+ 181:     uint32_t act  = qry.num_first_dp;
+ 182:     uint32_t last = act + qry.count;
+ 183:     #if DEBUG_PARSER > 0
+ 184:         DEBUG_PRINTF("data points %d..%d being queried, ", act, last-1 );
+ 185:     #endif
+ 186: 
+ 187:     /* first reset outbuf to empty in order to get a defined state */
+ 188:     outbuf_binary(0);
+ 189:     I2C_DP_Transfer_T *ptr  = (I2C_DP_Transfer_T *)&i2c_out.outbytes;
+ 190:     DPList_Elem_T *list = ( REF_Dp_list ? DP_find_nth(GUI_DP_LIST, act+1 ) : NULL );
+ 191: 
+ 192:     while ( list && act < last ) {
+ 193:         ptr->ordinal_num  = act;
+ 194:         ptr->DP_Id        = list->dtID;
+ 195:         strncpy(ptr->DP_name, list->dpname, ID_MAXNAMELEN-1);
+ 196:         ptr->DP_name[ID_MAXNAMELEN-1] = '\0';
+ 197:         ptr->DP_datatype  = list->datatype;
+ 198:         list              = DP_next(list);
+ 199:         ptr++; act++;
+ 200:         outsize           += sizeof(I2C_DP_Transfer_T);
+ 201:     }
+ 202: 
+ 203:     optr=outsize;
+ 204: 
+ 205:     #if DEBUG_PARSER > 0
+ 206:         DEBUG_PRINTF("total size %d\n", outsize);
+ 207:     #endif
+ 208: 
+ 209: }
+ 210: /*** EOC ***/
+ 211: 
+ 212: 
+ 213: /*******************************************************************************
+ 214: * COP***** 017 *****
+ 215: * @brief Got i2c dat with raw data in it. copy to circular input buffer
+ 216: *        and notify parser
+ 217: * @note  executed in interrupt context
+ 218: *        input is dropped while a parser reset is pending
+ 219: *******************************************************************************/
+ 220: void inbuf_flush(void)
+ 221: {
+ 222:     if ( xml_reset_req || i2c_in.inlen == 0 ) return;
+ 223:     uint32_t written = CircBuff_PutStr(&in, i2c_in.inbytes, i2c_in.inlen);
+ 224:     if ( written < i2c_in.inlen ) {
+ 225:       DEBUG_PRINTF("Parser input overrun, %d chars lost\n", i2c_in.inlen-written);
+ 226:       output_printf("Parser input overrun, %d chars lost\n", i2c_in.inlen-written);
+ 227:     } else {
+ 228:       #if DEBUG_PARSER > 1
+ 229:           DEBUG_PRINTF("Parser input: wrote %d\n", written);
+ 230:       #endif
+ 231:     }
+ 232:     TaskNotify(TASK_XML);
+ 233: }
+ 234: /*** EOC ***/
+ 235: 
+ 236: 
+ 237: static void dump_inbuf(void)
+ 238: {
+ 239:     #if DEBUG_PARSER > 0
+ 240:         DEBUG_PRINTF("InCmd=(0x%02x) Data=",i2c_in.inflags);
+ 241:         for ( int i=0; i < i2c_in.inlen; i++ )
+ 242:           DEBUG_PRINTF(" %02x", i2c_in.inbytes[i]);
+ 243:         DEBUG_PUTC('\n');
+ 244:     #endif
+ 245: }
+ 246: 
+ 247: /*******************************************************************************
+ 248: * COP***** 017 *****
+ 249: * @brief Input sequence is complete, handle it by examinating flag bits
+ 250: * @note  executed in interrupt context
+ 251: *        a parser reset uses malloc/free and must not be executed in interrupt
+ 252: *        context, it is requested from task_handle_xml instead
+ 253: *******************************************************************************/
+ 254: void handle_inbuf(void)
+ 255: {
+ 256:     switch ( i2c_in.inflags ) {
+ 257:       case I2C_CMD_PARSER_RESET:
+ 258:         xml_reset_req = true;
+ 259:         TaskNotify(TASK_XML);
+ 260:         break;
+ 261:       /*** EOC ***/
+ 262:       case I2C_CMD_QRY_STATUS:
+ 263:         send_slave_flags();
+ 264:         break;
+ 265:       case I2C_CMD_QRY_VERSION:
+ 266:         send_Version_info();
+ 267:         break;
+ 268:       case I2C_CMD_QRY_DPINFO:
+ 269:         // dump_inbuf();
+ 270:         send_DP_info();
+ 271:         break;
+ 272:       case I2C_CMD_GET_DP:
+ 273:         // dump_inbuf();
+ 274:         send_DPs();
+ 275:         break;
+ 276:       case I2C_CMD_RAW_DATA:
+ 277:         inbuf_flush();
+ 278:         break;
+ 279:       default:
+ 280:           DEBUG_PRINTF("handle_inbuf: unknown packet type 0x%02x\n", i2c_in.inflags);
+ 281:     } /* switch */
+ 282: 
+ 283:     INBUF_INIT();
+ 284: }
+ 285: 
+ 286: /*******************************************************************************
+ 287: * COP***** 017 *****
+ 288: * @brief number of incomplete or bad packets since start ( for diagnostics )
+ 289: *******************************************************************************/
+ 290: uint16_t i2c_feeder_errors(void)
+ 291: {
+ 292:     return in_errors;
+ 293: }
+ 294: 
+ 295: /*******************************************************************************
+ 296: * COP***** 017 *****
+ 297: * @brief Got one i2c input character, store it and check for sequence complete
+ 298: * @note  executed in interrupt context
+ 299: *        a packet with a length byte > MASTER_TXSIZE is skipped until the end of
+ 300: *        the I2C transaction. In raw data, the termination char ends the packet,
+##### D) xml_feeder.c Zeilen 318-420 (out_byte, i2c_sendbytes, i2c_sendfinish)
+ 318: /*******************************************************************************
+ 319: * COP***** 017 *****
+ 320: * @brief Byte with index out_idx of the output: length, flags, data, then 0xff
+ 321: *        The length of the data is fixed when the length byte is sent.
+ 322: *******************************************************************************/
+ 323: static uint8_t out_byte(void)
+ 324: {
+ 325:     uint8_t c;
+ 326:     if ( out_idx == 0 ) {
+ 327:         out_sendlen = optr;
+ 328:         c = i2c_out.outlen = out_sendlen;
+ 329:     } else if ( out_idx == 1 ) {
+ 330:         /* text may have been added since the status query */
+ 331:         c = i2c_out.outflags;
+ 332:         if ( !out_binary ) c = ( c & ~I2C_SLAVEFLAG_HASDATA ) | ( out_sendlen ? I2C_SLAVEFLAG_HASDATA : 0 );
+ 333:     } else if ( out_idx - WRAPPER_EXCESS_BYTES < out_sendlen ) {
+ 334:         c = i2c_out.outbytes[out_idx - WRAPPER_EXCESS_BYTES];
+ 335:     } else {
+ 336:         c = 0xff;
+ 337:     }
+ 338:     if ( out_idx < 255 ) out_idx++;
+ 339:     #if DEBUG_PARSER > 2
+ 340:         DEBUG_PUTC('D');print_hexXX(c);
+ 341:     #endif
+ 342:     return c;
+ 343: }
+ 344: 
+ 345: /* max. time without progress while filling the TX FIFO */
+ 346: #define I2C_TXFILL_TIMEOUT_US   2000
+ 347: 
+ 348: /*******************************************************************************
+ 349: * COP***** 017 *****
+ 350: * @brief Master reads ( TX FIFO is empty ):
+ 351: *        - length and flags: both bytes are written at once, the master reads
+ 352: *          them in one transfer
+ 353: *        - data: all bytes are written without gaps. The TX FIFO is refilled
+ 354: *          as soon as there is space. The I2C master of the Raspi does not
+ 355: *          handle clock stretching correctly ( bit 7 of the next byte is
+ 356: *          corrupted ), so the clock must not be stretched within the data.
+ 357: *        The fill loop ends at STOP, abort or after I2C_TXFILL_TIMEOUT_US
+ 358: *        without progress, so an aborted read does not block the interrupt.
+ 359: * @note  executed in interrupt context
+ 360: *******************************************************************************/
+ 361: static void i2c_sendbytes(i2c_inst_t *i2c)
+ 362: {
+ 363:     out_reading = true;
+ 364:     if ( out_idx < WRAPPER_EXCESS_BYTES ) {
+ 365:         while ( out_idx < WRAPPER_EXCESS_BYTES && i2c_get_write_available(i2c) )
+ 366:             i2c_write_byte_raw(i2c, out_byte());
+ 367:         return;
+ 368:     }
+ 369: 
+ 370:     uint32_t end = out_sendlen + WRAPPER_EXCESS_BYTES;
+ 371:     if ( out_idx >= end ) {
+ 372:         /* master reads more than announced */
+ 373:         i2c_write_byte_raw(i2c, out_byte());
+ 374:         return;
+ 375:     }
+ 376: 
+ 377:     i2c_hw_t *hw = i2c_get_hw(i2c);
+ 378:     uint32_t t0  = time_us_32();
+ 379:     while ( out_idx < end ) {
+ 380:         if ( i2c_get_write_available(i2c) ) {
+ 381:             i2c_write_byte_raw(i2c, out_byte());
+ 382:             t0 = time_us_32();
+ 383:         } else if ( hw->raw_intr_stat & ( I2C_IC_RAW_INTR_STAT_STOP_DET_BITS | I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS ) ) {
+ 384:             break;
+ 385:         } else if ( time_us_32() - t0 > I2C_TXFILL_TIMEOUT_US ) {
+ 386:             break;
+ 387:         }
+ 388:     }
+ 389: }
+ 390: 
+ 391: /*******************************************************************************
+ 392: * COP***** 017 *****
+ 393: * @brief master read is finished
+ 394: *        bytes still in the TX FIFO have not been sent, the controller drops
+ 395: *        them at the next read.
+ 396: *        - all data read: remove the sent data from the output buffer
+ 397: *        - only length and flags read: next read continues with the data
+ 398: *        - data read partially: next read starts again with length byte
+ 399: * @note  executed in interrupt context
+ 400: *******************************************************************************/
+ 401: static void i2c_sendfinish(i2c_inst_t *i2c)
+ 402: {
+ 403:     uint32_t unsent = i2c_get_hw(i2c)->txflr;
+ 404:     out_idx     = ( out_idx > unsent ? out_idx - unsent : 0 );
+ 405:     out_reading = false;
+ 406:     if ( out_idx >= out_sendlen + WRAPPER_EXCESS_BYTES ) {
+ 407:         if ( optr > out_sendlen ) {
+ 408:             memmove(i2c_out.outbytes, i2c_out.outbytes+out_sendlen, optr-out_sendlen);
+ 409:             optr -= out_sendlen;
+ 410:         } else {
+ 411:             optr = 0;
+ 412:         }
+ 413:         if ( out_binary ) { optr = 0; out_binary = false; }
+ 414:         out_idx = out_sendlen = 0;
+ 415:     } else if ( out_idx == WRAPPER_EXCESS_BYTES && out_sendlen > 0 ) {
+ 416:         /* keep out_idx */
+ 417:     } else {
+ 418:         out_idx = 0;
+ 419:     }
+ 420: }
+##### D) xml_feeder.c Zeilen 476-525 (output_begin, output_lost, output_putch)
+ 476: * COP***** 017 *****
+ 477: * @brief prepare text output: report lost text chars first
+ 478: * @note  called with interrupts disabled
+ 479: * @retval false, if no text can be written ( binary answer pending )
+ 480: *******************************************************************************/
+ 481: static bool output_begin(void)
+ 482: {
+ 483:   if ( out_binary ) return false;
+ 484:   if ( out_lost > 0 && OUTBUF_EMPTY() ) {
+ 485:       optr = snprintf((char *)i2c_out.outbytes, SLAVE_TXSIZE, "(+%u lost) ", out_lost);
+ 486:       out_lost = 0;
+ 487:   }
+ 488:   return true;
+ 489: }
+ 490: 
+ 491: /*******************************************************************************
+ 492: * COP***** 017 *****
+ 493: * @brief count text chars, that did not fit into output buffer
+ 494: *******************************************************************************/
+ 495: static void output_lost(uint32_t num)
+ 496: {
+ 497:   out_lost = ( out_lost + num > 255 ? 255 : out_lost + num );
+ 498: }
+ 499: 
+ 500: /*******************************************************************************
+ 501: * COP***** 017 *****
+ 502: * @brief put one char to i2c output buffer
+ 503: * @param c - char to write
+ 504: * @note  no effect, if output buffer is full
+ 505: *        I2C interrupt is disabled while the output buffer is changed
+ 506: *******************************************************************************/
+ 507: void output_putch(char c)
+ 508: {
+ 509:   uint32_t irqstate = save_and_disable_interrupts();
+ 510:   if ( !output_begin() || OUTBUF_FULL() )
+ 511:       output_lost(1);
+ 512:   else
+ 513:       i2c_out.outbytes[optr++]=c;
+ 514:   restore_interrupts(irqstate);
+ 515: }
+ 516: 
+ 517: /*******************************************************************************
+ 518: * COP***** 017 *****
+ 519: * @brief put a string with specified length to output buffer
+ 520: * @param str  - character vector
+ 521: * @param len  - length of this vector
+ 522: * @note  if not all characters will fit into output buffer, partial string
+ 523: *        only is copied.
+ 524: *        I2C interrupt is disabled while the output buffer is changed
+ 525: *******************************************************************************/
+
+##### E) "No private data for" (gui_def.c:373, gui_def.c:463, lvgl_update.c:354, lvgl_update.c:363), je 30 Zeilen Umgebung
+----- GUI\gui_def.c:373
+ 358:     static lv_obj_t * GUI_new_or_update_label ( GUI_Label_T *act, lv_obj_t *lbl  )
+ 359:     {
+ 360:     	
+ 361: 
+ 362:         /* Check, whether label is already known to LVGL */
+ 363:     	/* if not found, allocate space and init */
+ 364:     	if ( !lbl ) { 
+ 365:           if ( !(lbl = GUI_Allocate( lbl, sizeof(lv_obj_t*))) ) return NULL;
+ 366:           lbl = lv_label_create(lv_screen_active());
+ 367:         }
+ 368:  
+ 369:         /* A label has private data elements, get access to it */
+ 370:         List_Elem_T *ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, GUI_ELEM_LABEL, lbl);
+ 371:         void *privdata = ll ? ll->private_data : NULL;
+ 372:         #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+ 373:             if ( !ll) DEBUG_PUTS("Err: No private data for label");
+ 374:         #endif
+ 375: 
+ 376:     	/* assign label  properties */
+ 377:         Variant_T v;
+ 378:         /*  1 */        
+ 379:         LVGL_update_label(lbl, LABEL_STYLE,       LABEL_HAS_PROP(act, LABEL_STYLE)       ? V_Set_Ref (&v, act->style),&v           : NULL, privdata);
+ 380:         LVGL_update_label(lbl, LABEL_ALIGN,       LABEL_HAS_PROP(act, LABEL_ALIGN)       ? V_Set_U8  (&v, act->align),&v           : NULL, privdata);
+ 381:         LVGL_update_label(lbl, LABEL_X0,          LABEL_HAS_PROP(act, LABEL_X0)          ? V_Set_U16 (&v, act->x0),&v              : NULL, privdata);
+ 382:         LVGL_update_label(lbl, LABEL_Y0,          LABEL_HAS_PROP(act, LABEL_Y0)          ? V_Set_U16 (&v, act->y0),&v              : NULL, privdata);
+ 383:         LVGL_update_label(lbl, LABEL_CAPTION,     LABEL_HAS_PROP(act, LABEL_CAPTION)     ? V_Set_CStr(&v, act->caption),&v         : NULL, privdata);
+ 384:         /*  6 */ 
+ 385:         LVGL_update_label(lbl, LABEL_PIVOTX,      LABEL_HAS_PROP(act, LABEL_PIVOTX)      ? V_Set_U16 (&v, act->pivotx),&v          : NULL, privdata);
+ 386:         LVGL_update_label(lbl, LABEL_PIVOTY,      LABEL_HAS_PROP(act, LABEL_PIVOTY)      ? V_Set_U16 (&v, act->pivoty),&v          : NULL, privdata);
+ 387:         LVGL_update_label(lbl, LABEL_ROTATE,      LABEL_HAS_PROP(act, LABEL_ROTATE)      ? V_Set_I16 (&v, act->rot_angle),&v       : NULL, privdata);
+ 388:         LVGL_update_label(lbl, LABEL_Y0,          LABEL_HAS_PROP(act, LABEL_Y0)          ? V_Set_U16 (&v, act->y0),&v              : NULL, privdata);
+----- GUI\gui_def.c:463
+ 448:      * @note   the lvgl object variable is dynamically allocated from heap
+ 449:      *         user is repsonsible for freeing if no longer needed
+ 450:      *****************************************************************************/     
+ 451:     static lv_obj_t* GUI_new_or_update_scale ( GUI_Scale_T *act, lv_obj_t *scale )
+ 452:     {
+ 453:     	/* Check, whether scale is already created in LVGL */
+ 454:     	if ( !scale ) { 
+ 455:           if ( !(scale = GUI_Allocate( scale, sizeof(lv_obj_t*))) ) return NULL;
+ 456:           scale = lv_scale_create(lv_screen_active());
+ 457:         }
+ 458: 
+ 459:         /* A scale has private data elements, get access to it */
+ 460:         List_Elem_T *ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, GUI_ELEM_SCALE, scale);
+ 461:         void *privdata = ll ? ll->private_data : NULL;
+ 462:         #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+ 463:             if ( !ll) DEBUG_PUTS("Err: No private data for scale");
+ 464:         #endif
+ 465: 
+ 466:     	/* assign scale properties */
+ 467:         Variant_T v;
+ 468:         /* 1 */
+ 469:         if ( SCALE_HAS_PROP(act, SCALE_MAINSTYLE))      { V_Set_Ref(&v, act->mainstyle);      LVGL_update_scale(scale, SCALE_MAINSTYLE, &v, privdata); }
+ 470:         if ( SCALE_HAS_PROP(act, SCALE_MAJORSTYLE))     { V_Set_Ref(&v, act->majorstyle);     LVGL_update_scale(scale, SCALE_MAJORSTYLE, &v, privdata); }
+ 471:         if ( SCALE_HAS_PROP(act, SCALE_MINORSTYLE))     { V_Set_Ref(&v, act->minorstyle);     LVGL_update_scale(scale, SCALE_MINORSTYLE, &v, privdata); }
+ 472:         if ( SCALE_HAS_PROP(act, SCALE_MODE))           { V_Set_U8(&v, act->scalemode);       LVGL_update_scale(scale, SCALE_MODE, &v, privdata); }
+ 473:         if ( SCALE_HAS_PROP(act, SCALE_X0))             { V_Set_U16(&v, act->x0);             LVGL_update_scale(scale, SCALE_X0, &v, privdata); }
+ 474:         /* 6 */
+ 475:         if ( SCALE_HAS_PROP(act, SCALE_Y0))             { V_Set_U16(&v, act->y0);             LVGL_update_scale(scale, SCALE_Y0, &v, privdata); }
+ 476:         if ( SCALE_HAS_PROP(act, SCALE_MINVAL))         { V_Set_I16(&v, act->minval);         LVGL_update_scale(scale, SCALE_MINVAL, &v, privdata); }
+ 477:         if ( SCALE_HAS_PROP(act, SCALE_MAXVAL))         { V_Set_I16(&v, act->maxval);         LVGL_update_scale(scale, SCALE_MAXVAL, &v, privdata); }
+ 478:         if ( SCALE_HAS_PROP(act, SCALE_TOTAL_TICKS))    { V_Set_U16(&v, act->totalticks);     LVGL_update_scale(scale, SCALE_TOTAL_TICKS, &v, privdata); }
+----- GUI\lvgl_update.c:354
+ 339: }
+ 340: 
+ 341: 
+ 342: 
+ 343: void LVGL_update        ( lv_obj_t *obj, uint8_t propidx, Variant_T *newval, GUI_Edit_Enum elemtype )
+ 344: {
+ 345:   List_Elem_T *ll;
+ 346: 
+ 347:   switch(elemtype) {
+ 348:     case GUI_ELEM_SCREEN: LVGL_update_screen  (obj, propidx, newval); break;
+ 349:     case GUI_ELEM_STYLE:  LVGL_update_style   ((lv_style_t*)obj, propidx, newval); break;
+ 350:     case GUI_ELEM_LABEL:  
+ 351:       /* A label has private data elements, get access to it */
+ 352:       ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, elemtype, obj);
+ 353:       #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+ 354:           if ( !ll) DEBUG_PUTS("Err: No private data for label");
+ 355:       #endif
+ 356:       LVGL_update_label   (obj, propidx, newval, ll ? ll->private_data : NULL ); 
+ 357:       break;
+ 358:     case GUI_ELEM_ARC:    LVGL_update_arc     (obj, propidx, newval); break;
+ 359:     case GUI_ELEM_SCALE: 
+ 360:       /* A scale has private data elements, get access to it */
+ 361:       ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, elemtype, obj);
+ 362:       #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+ 363:           if ( !ll) DEBUG_PUTS("Err: No private data for scale");
+ 364:       #endif
+ 365:       LVGL_update_scale(obj, propidx, newval, ll ? ll->private_data : NULL ); 
+ 366:       break;
+ 367:     case GUI_ELEM_IMAGE:  LVGL_update_image   (obj, propidx, newval); break;
+ 368:     default:
+ 369:         #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+----- GUI\lvgl_update.c:363
+ 348:     case GUI_ELEM_SCREEN: LVGL_update_screen  (obj, propidx, newval); break;
+ 349:     case GUI_ELEM_STYLE:  LVGL_update_style   ((lv_style_t*)obj, propidx, newval); break;
+ 350:     case GUI_ELEM_LABEL:  
+ 351:       /* A label has private data elements, get access to it */
+ 352:       ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, elemtype, obj);
+ 353:       #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+ 354:           if ( !ll) DEBUG_PUTS("Err: No private data for label");
+ 355:       #endif
+ 356:       LVGL_update_label   (obj, propidx, newval, ll ? ll->private_data : NULL ); 
+ 357:       break;
+ 358:     case GUI_ELEM_ARC:    LVGL_update_arc     (obj, propidx, newval); break;
+ 359:     case GUI_ELEM_SCALE: 
+ 360:       /* A scale has private data elements, get access to it */
+ 361:       ll = LL_find_by_type_n_obj(GUI_ITEM_LIST, elemtype, obj);
+ 362:       #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+ 363:           if ( !ll) DEBUG_PUTS("Err: No private data for scale");
+ 364:       #endif
+ 365:       LVGL_update_scale(obj, propidx, newval, ll ? ll->private_data : NULL ); 
+ 366:       break;
+ 367:     case GUI_ELEM_IMAGE:  LVGL_update_image   (obj, propidx, newval); break;
+ 368:     default:
+ 369:         #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
+ 370:             DEBUG_PRINTF("Err: No Update Fn for GUI element %s\n",Editinfo[elemtype].name);
+ 371:         #endif
+ 372:   } /* switch */             
+ 373: }
+ 374: #endif /* USE_LVGL > 0 */
+----- Ist gui_def.c / lvgl_update.c in Core0/Core1 eingebunden? (Treffer in .hzp)
+Core0.hzp:87: <folder Name="GUI">
+Core0.hzp:89: <file file_name="../GUI/images/Achtung.c" />
+Core0.hzp:90: <file file_name="../GUI/images/Idiot_Rund_240px.c" />
+Core0.hzp:91: <file file_name="../GUI/images/needles.c" />
+Core0.hzp:93: <file file_name="../GUI/dp_lists.c" />
+Core0.hzp:94: <file file_name="../GUI/dp_lists.h" />
+Core0.hzp:95: <file file_name="../GUI/gui_datapoint.c">
+Core0.hzp:98: <file file_name="../GUI/gui_datapoint.h" />
+Core0.hzp:99: <file file_name="../GUI/gui_def.c" />
+Core0.hzp:100: <file file_name="../GUI/gui_def.h" />
+Core0.hzp:101: <file file_name="../GUI/gui_edit.c" />
+Core0.hzp:102: <file file_name="../GUI/gui_edit.h" />
+Core0.hzp:103: <file file_name="../GUI/gui_editdef.c" />
+Core0.hzp:104: <file file_name="../GUI/gui_editdef.h" />
+Core0.hzp:105: <file file_name="../GUI/gui_lists.c" />
+Core0.hzp:106: <file file_name="../GUI/gui_lists.h" />
+Core0.hzp:107: <file file_name="../GUI/gui_ops.c" />
+Core0.hzp:108: <file file_name="../GUI/gui_ops.h" />
+Core0.hzp:109: <file file_name="../GUI/lvgl_update.c" />
+Core0.hzp:110: <file file_name="../GUI/lvgl_update.h" />
+Core0.hzp:111: <file file_name="../GUI/variant.c" />
+Core0.hzp:112: <file file_name="../GUI/variant.h" />
+Core1.hzp:86: <folder Name="GUI">
+Core1.hzp:88: <file file_name="../GUI/images/Achtung.c" />
+Core1.hzp:89: <file file_name="../GUI/images/Idiot_Rund_240px.c" />
+Core1.hzp:90: <file file_name="../GUI/images/needles.c" />
+Core1.hzp:92: <file file_name="../GUI/dp_lists.c" />
+Core1.hzp:93: <file file_name="../GUI/dp_lists.h" />
+Core1.hzp:94: <file file_name="../GUI/gui_def.c" />
+Core1.hzp:95: <file file_name="../GUI/gui_def.h" />
+Core1.hzp:96: <file file_name="../GUI/gui_edit.c" />
+Core1.hzp:97: <file file_name="../GUI/gui_edit.h" />
+Core1.hzp:98: <file file_name="../GUI/gui_editdef.c" />
+Core1.hzp:99: <file file_name="../GUI/gui_editdef.h" />
+Core1.hzp:100: <file file_name="../GUI/gui_lists.c" />
+Core1.hzp:101: <file file_name="../GUI/gui_lists.h" />
+Core1.hzp:102: <file file_name="../GUI/gui_ops.c" />
+Core1.hzp:103: <file file_name="../GUI/gui_ops.h" />
+Core1.hzp:104: <file file_name="../GUI/lvgl_update.c" />
+Core1.hzp:105: <file file_name="../GUI/lvgl_update.h" />
+Core1.hzp:106: <file file_name="../GUI/variant.c" />
+Core1.hzp:107: <file file_name="../GUI/variant.h" />
+E:\GIT-Repos\RaspiPico\DualCore\Core0\DualCore-Core0 THUMB Debug\gui_def.o  12/20/2026 18:31:13
+E:\GIT-Repos\RaspiPico\DualCore\Core0\DualCore-Core0 THUMB Debug\lvgl_update.o  12/20/2026 18:31:14
+E:\GIT-Repos\RaspiPico\DualCore\Core1\DualCore-Core1 THUMB Debug\gui_def.o  12/20/2026 18:32:49
+E:\GIT-Repos\RaspiPico\DualCore\Core1\DualCore-Core1 THUMB Debug\lvgl_update.o  12/20/2026 18:32:51

@@ -1,0 +1,8 @@
+NEW screen
+SET screen name=Scr
+SEND screen
+NEW style
+SET style textfont=BahnSbC_100
+SEND style
+--
+OUT <version>

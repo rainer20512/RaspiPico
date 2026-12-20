@@ -1,0 +1,52 @@
+# COM5 log start 2026-12-20T21:17:57.6061305+01:00
+# COM5 opened 2026-12-20T21:17:57.6385339+01:00
+21:18:12.761 Sending Version bin 1056
+21:18:15.145 Confirming 4 data points
+21:18:15.209 data points 0..4 being queried, total size 88
+21:18:17.660 Sending Version bin 1056
+21:18:17.822 XML unknown element @11: component
+21:18:19.608 XML syntax error @552 (4)
+21:18:20.022 XML unknown element @675: component
+21:18:20.148 Confirming 4 data points
+21:18:20.180 data points 0..4 being queried, total size 88
+21:18:22.817 Sending Version bin 1056
+21:18:25.843 Confirming 0 data points
+21:18:28.888 Sending Version bin 1056
+21:18:30.072 Confirming 0 data points
+21:18:32.878 Sending Version bin 1056
+21:18:34.806 Confirming 1 data points
+21:18:34.870 data points 0..4 being queried, total size 22
+21:18:37.940 Sending Version bin 1056
+21:18:43.736 Confirming 3 data points
+21:18:43.800 data points 0..4 being queried, total size 66
+21:18:46.977 Sending Version bin 1056
+21:18:51.639 Confirming 1 data points
+21:18:51.687 data points 0..4 being queried, total size 22
+21:18:54.146 Sending Version bin 1056
+21:18:57.071 Confirming 1 data points
+21:18:57.138 data points 0..4 being queried, total size 22
+21:19:00.138 Sending Version bin 1056
+21:19:00.653 Confirming 1 data points
+21:19:00.715 data points 0..4 being queried, total size 22
+21:19:03.126 Sending Version bin 1056
+21:19:03.383 I2C: 2 incomplete or bad packets
+21:19:03.511 XML unknown element @55: style
+21:19:04.042 XML unknown element @194: style
+21:19:04.552 XML unknown element @357: style
+21:19:05.194 XML unknown element @568: label
+21:19:05.499 XML unknown element @647: arc
+21:19:06.012 XML unexpected close @801: screen
+21:19:06.142 Confirming 1 data points
+21:19:06.173 data points 0..4 being queried, total size 22
+21:19:09.297 Sending Version bin 1056
+21:19:12.496 Confirming 1 data points
+21:19:12.560 data points 0..4 being queried, total size 22
+21:19:15.335 Sending Version bin 1056
+21:19:16.794 XML unknown attribute @160: hut
+21:19:16.922 XML unknown attribute @171: keksx
+21:19:16.922 XML unknown attribute @178: y
+21:19:17.388 I2C: 4 incomplete or bad packets
+21:19:17.388 XML syntax error @193 (5)
+21:19:17.885 Confirming 1 data points
+21:19:17.952 data points 0..4 being queried, total size 22
+# COM5 log stop 2026-12-20T21:19:28.2007624+01:00

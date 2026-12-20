@@ -36,10 +36,19 @@
 #define TASK_FSM              5
 #define TASK_PERIODIC         6
 #define TASK_XML              7
-#define TASK_LVGL0            8
-#define TASK_LVGL1            9
-#define TASK_COM              10
-#define TASK_LOG              11
+/* COP***** 027 *****
+ * debug input/output before LVGL: a long lv_timer_handler call must not
+ * delay console response and debug output (the scheduler restarts with the
+ * lowest task number after every task)
+ */
+//COP***** 027 *****
+#define TASK_COM              8
+//COP***** 027 *****
+#define TASK_LOG              9
+//COP***** 027 *****
+#define TASK_LVGL0            10
+//COP***** 027 *****
+#define TASK_LVGL1            11
 
 /* functtion prototypes of Init and Run functions of task */
 /* both will be passed the task number as parameter       */

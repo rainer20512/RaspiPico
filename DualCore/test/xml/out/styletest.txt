@@ -1,0 +1,63 @@
+NEW screen
+SET screen name=Default
+SET screen bgcolor=0x000000
+SET screen bggradcolor=0xffffff
+SET screen bggraddir=1
+SEND screen
+NEW style
+SET style name=ArcMain
+SET style width=240
+SET style height=240
+SET style objectalign=9
+SET style bgopaqe=0
+SET style textalign=2
+SET style textcolor=0xff
+SET style textfont=BahnSbC.100
+SEND style
+NEW style
+SET style name=ArcInd
+SET style width=240
+SET style height=240
+SET style objectalign=9
+SET style textalign=2
+SET style textcolor=0xff
+SET style textfont=BahnSbC.100
+SET style arcopaque=0xFF
+SET style arccolor=0x00ff00
+SEND style
+NEW style
+SET style name=Labelstyle
+SET style width=180
+SET style height=80
+SET style objectalign=9
+SET style bgopaqe=255
+SET style bgcolor=0x000000
+SET style bggradcolor=0xFFFFFF
+SET style bggraddir=2
+SET style borderwidth=0
+SET style textalign=2
+SET style textcolor=0x00ff00
+SET style textfont=BahnSbC.80
+SEND style
+NEW label
+SET label name=Label01
+SET label caption=Huh?
+SET label x=0
+SET label y=70
+SET label style=Labelstyle
+SEND label
+NEW arc
+SET arc name=Arc01
+SET arc bgstyle=ArcMain
+SET arc indicatorstyle=ArcInd
+SET arc x=0
+SET arc y=0
+SET arc rotation=135
+SET arc bgstart=0
+SET arc bgend=270
+SET arc minval=0
+SET arc maxval=100
+SET arc curval=66
+SEND arc
+--
+OUT <version>

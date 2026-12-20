@@ -1,0 +1,10 @@
+﻿ssh.exe : XML-Parser V1.1.0 on LVGL V9.4.0
+In Zeile:1 Zeichen:851
++ ... mm:ss.fff'; & ssh -o BatchMode=yes rainer@192.168.1.66 "cd ~/i2c && . ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (XML-Parser V1.1.0 on LVGL V9.4.0:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+XML unknown attribute @160: hut
+XML unknown attribute @171: keksx
+XML unknown attribute @178: y

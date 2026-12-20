@@ -108,8 +108,9 @@ void LVGL_update_style  ( lv_style_t *style, uint8_t propidx, Variant_T *v )
 /* 26 */
       case STYLE_ARCCOLOR:     if (bSet) lv_style_set_arc_color        (style, V_Get_Rgb(v)); else lv_style_remove_prop(style, LV_STYLE_ARC_COLOR);     break;
       case STYLE_LINEWIDTH:    if (bSet) lv_style_set_line_width       (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_LINE_WIDTH);    break;
-      case STYLE_LINECOLOR:    if (bSet) lv_style_set_line_color       (style, V_Get_Rgb(v)); else lv_style_remove_prop(style, LV_STYLE_ARC_WIDTH);     break;
-      case STYLE_LINEOPA:      if (bSet) lv_style_set_line_opa         (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_ARC_OPA);       break;
+      //COP***** 016 *****
+      case STYLE_LINECOLOR:    if (bSet) lv_style_set_line_color       (style, V_Get_Rgb(v)); else lv_style_remove_prop(style, LV_STYLE_LINE_COLOR);    break;
+      case STYLE_LINEOPA:      if (bSet) lv_style_set_line_opa         (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_LINE_OPA);      break;
       default:
         #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
             DEBUG_PRINTF("Err: No Update Fn for style prop #%d\n",propidx);

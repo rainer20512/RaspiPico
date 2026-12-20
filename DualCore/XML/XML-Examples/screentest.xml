@@ -1,0 +1,10 @@
+<screen name="Default" bgcolor="0x000000" bggradcolor="0xffffff" bggraddir="1">
+    <style name="ImgMain" width="240" height="240" objectalign="9" bgopaqe="0" 
+    	textalign="2"   textcolor="0xff0000" textfont="BahnSbC.100"> 
+  	</style>
+		<image name="Image01" rawimage="ScNeedle0" style="ImgMain" xofs="47" yofs="0" align="9" scale="256"
+			 pivotx="3" pivoty="4"
+		/>	
+		</image>
+</screen>
+	

@@ -1,0 +1,7 @@
+XML-Parser V1.1.0 on LVGL V9.4.0
+XML unknown element @55: style
+XML unknown element @194: style
+XML unknown element @357: style
+XML unknown element @568: label
+XML unknown element @647: arc
+XML unexpected close @801: screen

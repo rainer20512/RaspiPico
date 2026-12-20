@@ -1,0 +1,17 @@
+Expecting pckt of len 2 
+Slave Version: 1.1.0
+Slave Version outdated, expecting 1.0.X
+Err: write err -1
+Err: write err -1
+Err: Read err -1, timeout?
+Err: Read size diff, got -1, expected 2
+Err: Read err -1, timeout?
+Err: write err -1
+Err: write err -1
+Err: Read err -1, timeout?
+Err: Read size diff, got -1, expected 2
+Err: Read err -1, timeout?
+Send 289 chars in 10 I2C-Transfers
+Err: write err -1
+Err: Read err -1, timeout?
+Err: Read size diff, got -1, expected 2

@@ -38,7 +38,7 @@
 #define IMAGE_IDSTR           "image"
 
 
-/* Root may contain component(s) plus optional prolog, NULL terminated array */
+/* Root may contain init section, component(s), datapoint(s) plus optional prolog, NULL terminated array */
 extern const char *xml_root[];
 #define XML_ROOT_SET          {"screen", "datapointlist", "?xml", NULL }
 

@@ -19,6 +19,8 @@
 #include "debug/debug_helper.h"
 #include "task/minitask.h"
 #include "system/profiling.h"
+//COP***** 021 *****
+#include "hardware/sync.h"
 
 
 #if DEBUG_MODE > 0
@@ -47,7 +49,8 @@ typedef struct {
 static uint32_t taskUsedBits = 0;
 
 /* bit vector of runable tasks */ 
-static uint32_t taskPendbits = 0;
+/* COP***** 021 ***** set in interrupt context, too */
+static volatile uint32_t taskPendbits = 0;
 
 /* Array of registered tasks */
 static MiniTaskT tasks[MAX_TASK];
@@ -123,7 +126,10 @@ void TaskRunAll ( void )
     for ( uint32_t i = 0; i < MAX_TASK; i++ ) {
         shift = 1 << i;
         if ( taskPendbits & shift ) {
+            /* COP***** 021 ***** an interrupt may set other pending bits */
+            uint32_t irqstate = save_and_disable_interrupts();
             taskPendbits &= ~shift;
+            restore_interrupts(irqstate);
             profID = tasks[i].PrID;
             if ( profID >= 0 ) { ProfilerPush(profID); }
             assert(tasks[i].Run != NULL );
@@ -144,7 +150,10 @@ void TaskRunAll ( void )
 void TaskNotify ( uint32_t num )
 {
     uint32_t mask = ( 1 << num );
+    /* COP***** 021 ***** called from tasks and from interrupts */
+    uint32_t irqstate = save_and_disable_interrupts();
     taskPendbits |= mask;
+    restore_interrupts(irqstate);
 }
 
 

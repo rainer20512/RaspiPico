@@ -1,0 +1,30 @@
+NEW screen
+SET screen name=Scr
+SET screen bgcolor=0xffffff
+SET screen rotate=180
+SEND screen
+NEW label
+SET label caption=Label01
+SET label name=Label01
+SET label x=120
+SEND label
+NEW style
+SET style name=Doof
+SET style bgcolor=0x404040
+SEND style
+NEW screen
+SET screen name=2
+SET screen bgcolor=0x7f7f7f
+SEND screen
+NEW label
+SET label name=Label01
+SET label x=60
+SET label y=70
+SET label style=Labelstyle
+SET label caption=-3.5
+SEND label
+--
+OUT <version>
+ERR unknown attribute @170: hut
+ERR unknown attribute @181: keksx
+ERR unknown attribute @188: y

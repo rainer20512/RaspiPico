@@ -1,0 +1,36 @@
+NEW screen
+SET screen name=Default
+SET screen reset=1
+SET screen bgcolor=0x000000
+SET screen bggradcolor=0x3fbf3f:DP00
+SET screen bggraddir=1
+SEND screen
+NEW style
+SET style name=Labelstyle
+SET style width=180
+SET style height=80
+SET style objectalign=0
+SET style bgopaqe=0
+SET style bgcolor=0x000000
+SET style borderwidth=0
+SET style textalign=0
+SET style textcolor=0x00ff00
+SET style textfont=BahnSbC.80
+SEND style
+NEW label
+SET label name=Label03
+SET label caption=Rotate!
+SET label x=40
+SET label y=120
+SET label style=Labelstyle
+SET label pivotx=45
+SET label pivoty=20
+SET label rotate=900
+SEND label
+NEW datapoint
+SET datapoint name=V3
+SET datapoint ref=Label03
+SET datapoint property=rotate
+SEND datapoint
+--
+OUT <version>

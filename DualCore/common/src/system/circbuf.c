@@ -276,18 +276,7 @@ uint32_t CircBuff_GetToken(CircBuffT *b, char *retbuf, uint32_t maxretlen )
   } 
 
   CircBuff_GetStr( b, retbuf, tokensize);
-  #if 0
-  /* scan for next whitespace character outside quotes */
-  while ( wrptr < maxretlen &&  CircBuff_Get(b, &c ) ) {
-      if ( c == '"' ) qm_counter++;
-      /* Check for being in qouted text: if so, don't touch */
-      if (OUTSIDE_QM()) {
-          if ( is_whitespace(c) ) break;
-      }
-      *(retbuf+wrptr) = c;
-      wrptr++;
-  }
-#endif
+
   return tokensize; 
 }
 

@@ -1,0 +1,7 @@
+XML-Parser V1.1.0 on LVGL V9.4.0
+XML syntáx error @131 (2)
+XML element dropped @131: stùle
+XML syntax eòror @610 (1)ŠXML unexpected closå À629: label
+XML inv°ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿXML invalid value @669: bgstyle
+XML syntax error @¶73 (3)
+XML element droðped @673: arc

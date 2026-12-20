@@ -33,6 +33,8 @@
 
 #include "dev/uarts.h"
 #include "pico/time.h"
+//COP***** 022 *****
+#include "hardware/sync.h"
 
 #define USE_UART_DMA  1
 /* Private define ------------------------------------------------------------*/
@@ -42,9 +44,10 @@
 #define INBUF0_SIZE  64
 
 /* Private variables ---------------------------------------------------------*/
-static uint8_t bOngoingTransfer0 = 0;    /* indicates an ongoing transfer, if != 0 */
+/* COP***** 022 ***** both flags are changed in DMA interrupt, too */
+static volatile uint8_t bOngoingTransfer0 = 0;    /* indicates an ongoing transfer, if != 0 */
 static uint8_t bExpandCrToCrlf0 = 0;     /* expand LF to CRLF */
-static uint8_t bDelayedFlush0 = 0;       /* Keep in mind an delayed flush */
+static volatile uint8_t bDelayedFlush0 = 0;       /* Keep in mind an delayed flush */
 
 /**** 003 **** 
  * Whenever BDMA is used ( here: for LPUART1 ), the DMA memory hasto reside
@@ -178,10 +181,18 @@ void task_handle_out(uint32_t arg)
    if ( CBUF_EMPTY(o0) ) return;
 
    /* Check for ongoing transfer. If so, keep in mind to flush afterwards */ 
+   /* COP***** 022 *****
+    * check and set with disabled interrupts: if the transfer completes in
+    * between, the complete callback would not see the delayed flush and the
+    * rest of the output would stay in the buffer until the next '\n'
+    */
+   uint32_t irqstate = save_and_disable_interrupts();
    if ( bOngoingTransfer0 ) {
      bDelayedFlush0 = 1;
+     restore_interrupts(irqstate);
      return;
    }
+   restore_interrupts(irqstate);
 
   /*
    * If the buffer content wraps around, only transfer up to the end of the circular buffer

@@ -1,0 +1,7 @@
+XML-Parser V1.1.0 on LVGL V9.4®0
+XML unknown element @11: component
+XML syntax error @132 (3)
+XML syntax error @259 (3)
+XML syntax eròor @374 (3©
+XML syntax error @515 ¨4)
+XML unknown elemånt @549: cïmponent

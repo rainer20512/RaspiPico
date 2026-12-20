@@ -43,10 +43,13 @@ typedef enum {
  *****************************************************************************/ 
 #define ID_MAXNAMELEN           16
 #define XML_PARSER_VER_MAJOR    1
-#define XML_PARSER_VER_MINOR    0
-#define XML_PARSER_VER_BUILD    2
+#define XML_PARSER_VER_MINOR    1
+#define XML_PARSER_VER_BUILD    0
 #define XML_PARSER_VERSION_STR  STR(XML_PARSER_VER_MAJOR) "." STR(XML_PARSER_VER_MINOR) "." STR(XML_PARSER_VER_BUILD)
 #define XML_PARSER_VERSION_BIN  ( ( XML_PARSER_VER_MAJOR << 10 ) | ( XML_PARSER_VER_MINOR <<5 ) | XML_PARSER_VER_BUILD )
+#define GET_MAJOR_FROM_BIN(b)   ((uint16_t)b >> 10)
+#define GET_MINOR_FROM_BIN(b)   ( ((uint16_t)b >> 5) & 0x1f )
+#define GET_BUILD_FROM_BIN(b)   ( ((uint16_t)b) & 0x1f )
 
 /****************************************************************************** 
  * Specify buffer sizes, I2C-commands and flags
@@ -56,7 +59,9 @@ typedef enum {
 
 #define I2C_CMD_PARSER_RESET	0x10  	/* Tell I2C slave to reset its parser */
 #define I2C_CMD_QRY_STATUS    	0x11  	/* Tell i2C slave to send its status in next i2c slave read */
-#define I2C_CMD_QRY_DPINFO       0x20    /* Tell i2c slave to send info about number of datapoints   */
+#define I2C_CMD_QRY_VERSION     0x20    /* Tell i2c slave to send its XML/parser version binary     */
+#define I2C_CMD_QRY_DPINFO      0x21    /* Tell i2c slave to send info about number of datapoints   */
+#define I2C_CMD_GET_DP          0x22    /* Tell i2c slave to send info about certain datapoints   */
 #define I2C_CMD_RAW_DATA      	0x55  	/* Tell i2c slave, that package contains raw data */
 #define WRAPPER_EXCESS_BYTES	2       /* number of bytes added by length and flag Bytes */
 
@@ -71,16 +76,25 @@ typedef enum {
 typedef struct {
   uint16_t    num_dp_total;             /* total number of datapoints defined */
   uint16_t    num_dp_per_transfer;      /* max number of datapoints in one transfer ( delimited by SLAVE_TXSIZE ) */
+  uint16_t    txbuf_size;               /* Size of tx buffer ( just to guarantee correct binary data              */
 } I2C_DPinfo_Answer_T;
+
+/****************************************************************************** 
+ * Argument to "I2C_CMD_QRY_DP"
+ *****************************************************************************/ 
+typedef struct {
+  uint16_t    num_first_dp;             /* index of first datapoint requested */
+  uint16_t    count;                    /* total number of consecutive datapoints requested */
+} I2C_DP_Query_T;
 
 /****************************************************************************** 
  * Information about one Datapoint
  *****************************************************************************/ 
 typedef struct {
-  uint8_t             ordinal_num;              /* ordinal number                    */
-  uint8_t             DP_Id;                    /* unique ID of Datapoint            */
-  char                DP_name[ID_MAXNAMELEN];   /* Null-terminated Name of Datapoint */
-  XML_Datatype_Enum   DP_datatype;              /* Datatype of Datapoint             */  
+  uint16_t             ordinal_num;              /* ordinal number                    */
+  uint16_t             DP_Id;                    /* unique ID of Datapoint            */
+  char                 DP_name[ID_MAXNAMELEN];   /* Null-terminated Name of Datapoint */
+  uint16_t             DP_datatype;              /* Datatype of Datapoint             */  
 } I2C_DP_Transfer_T;
 
 /* make sure, the I2C transfer buf is capable of holding at least on datapoint ifo element */

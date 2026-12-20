@@ -1,0 +1,5 @@
+XML-Parser V1.1.˜ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿXML-Parser V1.1.0 on LVGL V9.4.0
+XML unknown eìement @439: datapoint
+XML unknown element À5°1: datapoint
+XML unknown elemåît @562: datapoint
+XML unknown eìement @624: datapointŠXML unexpected close @692:ÿÿÿÿÿÿÿÿÿÿÿÿÿÿErr in Get_DP_info: Answer size mismatch

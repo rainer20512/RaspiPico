@@ -1,0 +1,5 @@
+Expecting pckt of len 2 
+Slave Version: 1.1.0
+Slave Version outdated, expecting 1.0.X
+Send 727 chars in 23 I2C-Transfers
+Expecting pckt of len 41 

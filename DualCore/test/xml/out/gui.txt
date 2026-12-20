@@ -1,0 +1,5 @@
+--
+OUT <version>
+ERR unknown element @11: component
+ERR syntax error @618 (4)
+ERR unknown element @741: component

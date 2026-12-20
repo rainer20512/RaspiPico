@@ -1,0 +1,5 @@
+XML-Parser V1.1.0 on LVGL V9.4.0
+XML syntax error @195 (3)
+XML element dropped @195: style
+XML invalid value @677: bgstyle
+XML invalid value @701: indicatorstyle

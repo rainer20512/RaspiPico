@@ -1,0 +1,204 @@
+# COM10 log start 2026-12-20T23:18:16.0181874+01:00
+# COM10 opened 2026-12-20T23:18:16.0476570+01:00
+23:18:30.026 Received GUI element of type Screen @58657 ms
+23:18:30.037 Resetting GUI...
+23:18:30.037 Core1: GUI-Reset start ...
+23:18:30.037 Core1: GUI-Reset finished
+23:18:30.037 Core1: Screen Default created
+23:18:30.253 LVGL: lv_timer_handler took 213 ms @58903 ms
+23:18:30.625 Received GUI element of type Style @59281 ms
+23:18:30.626 Core1: Style Labelstyle created
+23:18:31.153 Received GUI element of type Label @59592 ms
+23:18:31.153 Core1: Label Label01 created
+23:18:31.153 LVGL: lv_timer_handler took 169 ms @59795 ms
+23:18:31.251 Received GUI element of type Datapoint @59904 ms
+23:18:31.252 N=V0, G=Default, P=bgcolor
+23:18:31.436 Received GUI element of type Datapoint @60112 ms
+23:18:31.487 N=V1, G=Label01, P=curval
+23:18:31.551 Received GUI element of type Datapoint @60216 ms
+23:18:31.551 N=V2, G=Labelstyle, P=height
+23:18:31.754 Received GUI element of type Datapoint @60424 ms
+23:18:31.787 N=V3, G=Labelstyle, P=textcolor
+23:18:35.434 Received GUI element of type Screen @64079 ms
+23:18:35.434 Resetting GUI...
+23:18:35.434 Core1: GUI-Reset start ...
+23:18:35.434 Screen Default deleted
+23:18:35.434 Label Label01 deleted
+23:18:35.434 Style Labelstyle reset
+23:18:35.434 Core1: GUI-Reset finished
+23:18:35.434 Core1: Screen Default created
+23:18:35.671 LVGL: lv_timer_handler took 216 ms @64318 ms
+23:18:35.849 Received GUI element of type Style @64495 ms
+23:18:35.851 Core1: Style ImgMain created
+23:18:36.371 Received GUI element of type Style @65015 ms
+23:18:36.371 Core1: Style ScaleMajor created
+23:18:36.669 Received GUI element of type Style @65326 ms
+23:18:36.669 Core1: Style ScaleMinor created
+23:18:37.371 Received GUI element of type Image @65742 ms
+23:18:37.371 Obj coords=(0,0), (240,240)
+23:18:37.371 Core1: Image Needle created
+23:18:37.372 LVGL: lv_timer_handler took 250 ms @66006 ms
+23:18:37.951 Received GUI element of type Scale @66572 ms
+23:18:37.951 Core1: Scale Scale01 created
+23:18:39.115 LVGL: lv_timer_handler took 1135 ms @67737 ms
+23:18:39.115 Received GUI element of type Screen @67738 ms
+23:18:39.115 Resetting GUI...
+23:18:39.115 Core1: GUI-Reset start ...
+23:18:39.115 Screen Default deleted
+23:18:39.115 Image Needle deleted
+23:18:39.115 Scale Scale01 deleted
+23:18:39.115 Style Labelstyle reset
+23:18:39.115 Style ImgMain reset
+23:18:39.115 Style ScaleMajor reset
+23:18:39.115 Style ScaleMinor reset
+23:18:39.115 Core1: GUI-Reset finished
+23:18:39.115 Core1: Screen Default created
+23:18:39.338 LVGL: lv_timer_handler took 218 ms @67989 ms
+23:18:39.340 Received GUI element of type Style @67990 ms
+23:18:39.341 Core1: Style ScaleMajor updated
+23:18:39.651 Received GUI element of type Image @68297 ms
+23:18:39.651 Obj coords=(0,0), (100,9)
+23:18:39.651 Core1: Image Image01 created
+23:18:40.617 Received GUI element of type Screen @69254 ms
+23:18:40.617 Resetting GUI...
+23:18:40.617 Core1: GUI-Reset start ...
+23:18:40.617 Screen Default deleted
+23:18:40.617 Image Image01 deleted
+23:18:40.617 Style Labelstyle reset
+23:18:40.617 Style ImgMain reset
+23:18:40.617 Style ScaleMajor reset
+23:18:40.617 Style ScaleMinor reset
+23:18:40.617 Core1: GUI-Reset finished
+23:18:40.617 Core1: Screen Default created
+23:18:40.818 LVGL: lv_timer_handler took 215 ms @69481 ms
+23:18:41.221 Received GUI element of type Style @69879 ms
+23:18:41.221 Core1: Style Labelstyle updated
+23:18:41.916 Received GUI element of type Label @70191 ms
+23:18:41.951 Core1: Label Label03 created
+23:18:41.951 LVGL: lv_timer_handler took 353 ms @70584 ms
+23:18:41.951 Received GUI element of type Datapoint @70584 ms
+23:18:41.951 N=V3, G=Label03, P=rotate
+23:18:42.937 Received GUI element of type Screen @71343 ms
+23:18:42.937 Resetting GUI...
+23:18:42.937 Core1: GUI-Reset start ...
+23:18:42.937 Screen Default deleted
+23:18:42.937 Label Label03 deleted
+23:18:42.937 Style Labelstyle reset
+23:18:42.937 Style ImgMain reset
+23:18:42.937 Style ScaleMajor reset
+23:18:42.937 Style ScaleMinor reset
+23:18:42.937 Core1: GUI-Reset finished
+23:18:42.937 Core1: Screen Default created
+23:18:42.937 LVGL: lv_timer_handler took 217 ms @71569 ms
+23:18:43.097 Received GUI element of type Style @71759 ms
+23:18:43.097 Core1: Style ImgMain updated
+23:18:43.633 Received GUI element of type Style @72278 ms
+23:18:43.633 Core1: Style ScaleMajor updated
+23:18:43.931 Received GUI element of type Style @72590 ms
+23:18:43.931 Core1: Style ScaleMinor updated
+23:18:44.383 Received GUI element of type Image @73006 ms
+23:18:44.383 Obj coords=(0,0), (240,240)
+23:18:44.383 Core1: Image Needle created
+23:18:44.615 LVGL: lv_timer_handler took 251 ms @73276 ms
+23:18:44.983 Received GUI element of type Style @73630 ms
+23:18:44.983 Core1: Style Labelstyle updated
+23:18:45.783 Received GUI element of type Label @74149 ms
+23:18:45.783 Core1: Label ScLabel created
+23:18:45.783 LVGL: lv_timer_handler took 256 ms @74441 ms
+23:18:47.445 Received GUI element of type Scale @74877 ms
+23:18:47.446 Core1: Scale Scale01 created
+23:18:47.446 LVGL: lv_timer_handler took 1170 ms @76078 ms
+23:18:47.447 Received GUI element of type Datapoint @76079 ms
+23:18:47.450 N=V0, G=Scale01, P=curval
+23:18:47.551 Received GUI element of type Datapoint @76209 ms
+23:18:47.551 N=V1, G=ScLabel, P=scaler
+23:18:47.753 Received GUI element of type Datapoint @76416 ms
+23:18:47.753 N=V2, G=ScLabel, P=rotate
+23:18:48.851 Received GUI element of type Screen @77236 ms
+23:18:48.851 Resetting GUI...
+23:18:48.851 Core1: GUI-Reset start ...
+23:18:48.851 Screen Default deleted
+23:18:48.851 Image Needle deleted
+23:18:48.851 Label ScLabel deleted
+23:18:48.851 Scale Scale01 deleted
+23:18:48.851 Style Labelstyle reset
+23:18:48.851 Style ImgMain reset
+23:18:48.851 Style ScaleMajor reset
+23:18:48.851 Style ScaleMinor reset
+23:18:48.851 Core1: GUI-Reset finished
+23:18:48.851 Core1: Screen Default created
+23:18:48.851 LVGL: lv_timer_handler took 216 ms @77465 ms
+23:18:49.015 Received GUI element of type Style @77653 ms
+23:18:49.015 Core1: Style ImgMain updated
+23:18:49.516 Received GUI element of type Style @78173 ms
+23:18:49.516 Core1: Style ScaleMajor updated
+23:18:49.851 Received GUI element of type Style @78485 ms
+23:18:49.851 Core1: Style ScaleMinor updated
+23:18:50.271 Received GUI element of type Image @78901 ms
+23:18:50.271 Obj coords=(0,0), (240,240)
+23:18:50.271 Core1: Image Needle created
+23:18:50.516 LVGL: lv_timer_handler took 251 ms @79172 ms
+23:18:52.269 Received GUI element of type Scale @79733 ms
+23:18:52.270 Core1: Scale Scale01 created
+23:18:52.270 LVGL: lv_timer_handler took 1131 ms @80893 ms
+23:18:52.270 Received GUI element of type Datapoint @80894 ms
+23:18:52.272 N=V0, G=Scale01, P=curval
+23:18:52.373 Received GUI element of type Datapoint @81014 ms
+23:18:52.373 N=V1, G=ScLabel, P=scaler
+23:18:52.571 Received GUI element of type Datapoint @81224 ms
+23:18:52.572 N=V2, G=ScLabel, P=rotate
+23:18:53.338 Received GUI element of type Screen @81971 ms
+23:18:53.338 Core1: Screen Default updated
+23:18:55.716 LVGL: lv_timer_handler took 1133 ms @83120 ms
+23:18:55.716 Received GUI element of type Style @83121 ms
+23:18:55.716 Core1: Style ImgMain updated
+23:18:55.716 LVGL: lv_timer_handler took 1139 ms @84335 ms
+23:18:55.716 Received GUI element of type Image @84336 ms
+23:18:55.716 Obj coords=(0,0), (240,240)
+23:18:55.716 Core1: Image Image01 created
+23:18:56.883 LVGL: lv_timer_handler took 1170 ms @85539 ms
+23:18:56.883 Received GUI element of type Screen @85540 ms
+23:18:56.883 Core1: Screen Scr created
+23:18:58.084 Received GUI element of type Style @85560 ms
+23:18:58.084 Core1: Style ImgMain updated
+23:18:58.086 LVGL: lv_timer_handler took 1045 ms @86711 ms
+23:18:58.086 Received GUI element of type Screen @86712 ms
+23:18:58.086 Core1: Screen Default updated
+23:18:59.114 LVGL: lv_timer_handler took 1025 ms @87770 ms
+23:18:59.114 Received GUI element of type Style @87771 ms
+23:18:59.115 Core1: Style ArcMain created
+23:18:59.585 Received GUI element of type Style @88242 ms
+23:18:59.585 Core1: Style ArcInd created
+23:19:00.316 Received GUI element of type Style @88971 ms
+23:19:00.316 Core1: Style Labelstyle updated
+23:19:02.918 Received GUI element of type Label @89179 ms
+23:19:02.918 Core1: Label Label01 created
+23:19:02.918 LVGL: lv_timer_handler took 968 ms @90180 ms
+23:19:02.918 Received GUI element of type Arc @90181 ms
+23:19:02.918 Core1: Arc Arc01 created
+23:19:02.920 LVGL: lv_timer_handler took 1336 ms @91539 ms
+23:19:02.920 Received GUI element of type Style @91540 ms
+23:19:02.920 Core1: Style Keks created
+23:19:03.456 Received GUI element of type Style @92105 ms
+23:19:03.456 Core1: Style Koks created
+23:19:03.885 Received GUI element of type Arc @92522 ms
+23:19:03.885 Core1: Arc Arc01 updated
+23:19:06.016 LVGL: lv_timer_handler took 1241 ms @93781 ms
+23:19:06.016 Received GUI element of type Style @93782 ms
+23:19:06.016 Core1: Style Labelstyle updated
+23:19:06.016 LVGL: lv_timer_handler took 765 ms @94638 ms
+23:19:06.018 Received GUI element of type Screen @94639 ms
+23:19:06.018 Core1: Screen Scr updated
+23:19:07.253 LVGL: lv_timer_handler took 1254 ms @95898 ms
+23:19:07.253 Received GUI element of type Label @95898 ms
+23:19:07.256 Core1: Label Label01 updated
+23:19:08.049 LVGL: lv_timer_handler took 761 ms @96692 ms
+23:19:08.049 Received GUI element of type Style @96693 ms
+23:19:08.049 Core1: Style Doof created
+23:19:08.219 Received GUI element of type Screen @96859 ms
+23:19:08.219 Core1: Screen 2 created
+23:19:09.482 LVGL: lv_timer_handler took 1254 ms @98117 ms
+23:19:09.482 Received GUI element of type Label @98118 ms
+23:19:09.482 Core1: Label Label01 updated
+23:19:10.149 LVGL: lv_timer_handler took 656 ms @98807 ms
+# COM10 log stop 2026-12-20T23:19:39.4170123+01:00

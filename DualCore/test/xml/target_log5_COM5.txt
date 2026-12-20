@@ -1,0 +1,43 @@
+# COM5 log start 2026-12-20T22:04:39.4509480+01:00
+# COM5 opened 2026-12-20T22:04:39.4756478+01:00
+22:05:07.762 Sending Version bin 1056
+22:05:10.216 Confirming 4 data points
+22:05:10.248 data points 0..4 being queried, total size 88
+22:05:10.663 Sending Version bin 1056
+22:05:10.822 XML unknown element @11: component
+22:05:12.582 XML syntax error @552 (4)
+22:05:12.996 XML unknown element @675: component
+22:05:13.092 Confirming 4 data points
+22:05:13.156 data points 0..4 being queried, total size 88
+22:05:13.747 Sending Version bin 1056
+22:05:16.767 Confirming 0 data points
+22:05:17.775 Sending Version bin 1056
+22:05:19.060 Confirming 0 data points
+22:05:19.904 Sending Version bin 1056
+22:05:21.829 Confirming 1 data points
+22:05:21.894 data points 0..4 being queried, total size 22
+22:05:22.905 Sending Version bin 1056
+22:05:28.735 Confirming 3 data points
+22:05:28.767 data points 0..4 being queried, total size 66
+22:05:30.065 Sending Version bin 1056
+22:05:34.523 Confirming 1 data points
+22:05:34.587 data points 0..4 being queried, total size 22
+22:05:35.115 Sending Version bin 1056
+22:05:38.169 Confirming 1 data points
+22:05:38.249 data points 0..4 being queried, total size 22
+22:05:39.114 Sending Version bin 1056
+22:05:39.996 Confirming 1 data points
+22:05:40.060 data points 0..4 being queried, total size 22
+22:05:41.200 Sending Version bin 1056
+22:05:45.645 Confirming 1 data points
+22:05:45.706 data points 0..4 being queried, total size 22
+22:05:46.333 Sending Version bin 1056
+22:05:50.003 Confirming 1 data points
+22:05:50.035 data points 0..4 being queried, total size 22
+22:05:51.338 Sending Version bin 1056
+22:05:53.190 XML unknown attribute @160: hut
+22:05:53.288 XML unknown attribute @171: keksx
+22:05:53.288 XML unknown attribute @178: y
+22:05:55.525 Confirming 1 data points
+22:05:55.588 data points 0..4 being queried, total size 22
+# COM5 log stop 2026-12-20T22:06:09.6477598+01:00

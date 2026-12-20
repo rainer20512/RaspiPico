@@ -1,0 +1,16 @@
+<component name="Scr">
+    <style name="Keks" width="120" heigth="120" objectalign="9" bgopaqe=128 bgcolor="0x404040" 
+    	textalign="2"   textcolor="0xff" textfont="BahnSbC 100"> 
+  	</style>
+    <style name="Koks" width="120" heigth="120" objectalign="9" bgopaqe=128 bgcolor="0x404040" 
+    	textalign="2"   textcolor="0xff" textfont="BahnSbC 100"> 
+      arccolor="0x00ff00" arcopaque="64" >
+   	</style>
+    <label name="Label01" x="15"> </label>
+    <arc name = "Arc01" x= "0" y="0" bgstyle="Keks" indicatorstyle="Koks" 
+    	   rotation="132" bgstart="0" bgend="135" minval="0" maxval="100" curval=50" >
+    </arc>/>
+    <style name="Doof" bgcolor="0x404040" hut="Schnur" x="99" y="55"> </style>
+</component>
+<component name="2" >
+</component>

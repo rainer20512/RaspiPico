@@ -1,0 +1,5 @@
+Expecting pckt of len 2 
+Slave Version: 1.1.0
+Send 856 chars in 27 I2C-Transfers
+Expecting pckt of len 6 
+0 data points, 5 per transfer

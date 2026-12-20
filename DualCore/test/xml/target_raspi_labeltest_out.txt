@@ -1,0 +1,3 @@
+Send 538 chars in 17 I2C-Transfers
+Expecting pckt of len 6 
+0 data points, 5 per transfer

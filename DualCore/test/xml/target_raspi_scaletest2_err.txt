@@ -1,0 +1,9 @@
+XML­Parser V1.1®0 on LVGL V9.4.0
+XML syntax error À197 (3)
+XML ålement dropped @197: style
+XML syntax error @327 (3)
+XML ålement dropped @327: style
+XML unknowî attribuôe @495: namsôyle
+XÍL syntax error @586 (5)
+ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿFlexSizeRead: Data Read Error
+FlexSizeRead: Data Read Error

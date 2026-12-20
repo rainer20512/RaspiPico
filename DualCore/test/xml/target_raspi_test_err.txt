@@ -1,0 +1,12 @@
+XML-Paòser V1.1.0 on LVGL V9.4.0
+XML õnknown attribute @170º hut
+XML unknown attribute @181: keksx
+XM¦ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿXML unknown atºÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿXML unknown attribute @170: hut
+ØML unknown attribute @181: keksx
+XML unknïwn attribute @188: y
+XML unknown attribute À250: x
+XML unknown aôtribute @2µ7: y
+XML unknown atôribute @27¶: style
+ØMÌ unknown attribute @²98: caption
+XML unexpecôed close @313: label
+Err in Get_DPs: zero size

@@ -1,0 +1,19 @@
+<screen name="Default" bgcolor="0x000000" bggradcolor="0xffffff" bggraddir="1">
+    <style name="ArcMain" width="240" height="240" objectalign="9" bgopaqe="0" 
+    	textalign="2"   textcolor="0xff" textfont="BahnSbC.100"> 
+  	</style>
+    <style name="ArcInd" width="240" height="240" objectalign="9" 
+    	textalign="2"   textcolor="0xff" textfont="BahnSbC.100"
+    	arcopaque="0xFF" arccolor="0x00ff00"> 
+  	</style>
+    <style name="Labelstyle" width="180" height="80" objectalign="9" 
+    	bgopaqe="255" bgcolor="0x000000"
+    	bggradcolor="0xFFFFFF" bggraddir="2" borderwidth="0"
+    	textalign="2"   textcolor="0x00ff00" textfont="BahnSbC.80"
+  	/>
+		<label name="Label01" caption="Huh?" x="0" y="70" style="Labelstyle"
+		/>	
+		</label>
+  	<arc name="Arc01" bgstyle="ArcMain" indicatorstyle="ArcInd" x="0" y="0" rotation="135" 
+  		   bgstart="0" bgend="270" minval="0" maxval="100" curval="66" />
+</screen>

@@ -14,6 +14,14 @@
 #include "system/ipc_msg.h"
 #include "system/ipc_fsm.h"
 #include "debug/debug_helper.h"
+//COP***** 006 *****
+#include "hardware/sync.h"
+#if RP2040_M0_0
+  //COP***** 010 *****
+  #include "xml_feeder.h"
+  //COP***** 013 *****
+  #include "task/minitask.h"
+#endif
 
 #include "../../GUI/gui_ops.h"
 #include "../../GUI/gui_lists.h"
@@ -23,6 +31,41 @@
 static repeating_timer_t  wait_timer; /* timer for wait states in state machine */
 static IPC_FmsT ipcfsm;               /* IPC state machine */
 void FSM_Ipc ( IPC_FmsT *fsm );
+
+/*******************************************************************************
+* COP***** 006 *****
+* Only one IPC message per core may be in progress (no send queue, to save RAM).
+* IPC_Busy() tells callers, whether a new message can be started.
+*******************************************************************************/
+bool IPC_Busy(void)
+{
+  return FSM_IsBusy(&ipcfsm);
+}
+
+/*******************************************************************************
+* COP***** 006 *****
+* Common start of all send functions: atomically check that no other message
+* is in progress and claim the FSM. Returns false (and sends nothing), if busy.
+* retries = 0 keeps the default number of ACK wait retries.
+*******************************************************************************/
+static bool IPC_StartFsm ( void *arg, ICP_FsmSendFunc sendfunc, IPC_ResultCB onCompletion, uint32_t retries )
+{
+  uint32_t irqstate = save_and_disable_interrupts();
+  if ( IPC_Busy() ) {
+    restore_interrupts(irqstate);
+    DEBUG_PRINTF("IPC busy, message rejected\n");
+    return false;
+  }
+  /* FSM_Init sets status "initialized", so from now on IPC_Busy() is true */
+  FSM_Init(&ipcfsm, arg, sendfunc, FSM_Ipc );
+  restore_interrupts(irqstate);
+
+  if ( retries > 0 )  FSM_SetWaitRetries(&ipcfsm, retries);
+  if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
+  FSM_Start(&ipcfsm);
+  return true;
+}
+/*** EOC ***/
 
 /******************************************************************************
  * Used in IPC to transfer Info about loaded images from Core1 to Core0
@@ -47,8 +90,12 @@ typedef struct {
    * both buffers are declared in Core0 RAM, core 1 has to query its
    * buffer address
    */
-  IPC_BuffT buf0to1;             /* data from core0 to core 1 */
-  IPC_BuffT buf1to0;             /* data from core1 to core 0 */
+  /* COP***** 012 *****
+   * word aligned, because GUI elements and datapoints are packed directly
+   * into buf0to1.buff (see IPC_Core0_TxBuf)
+   */
+  IPC_BuffT buf0to1 __attribute__((aligned(4)));  /* data from core0 to core 1 */
+  IPC_BuffT buf1to0 __attribute__((aligned(4)));  /* data from core1 to core 0 */
 
   /* 
    * additionally, there is a buffer of fixed size at a predefined location
@@ -76,13 +123,13 @@ typedef struct {
     /* pbuf1to0 is payload for ack message */
     return true; 
   }
-  /******************************************************************************
-   * Handle the Message with ID "msgID".
-   * returns true, if handling of msg generates new payload
-   * if handling of msg does not generate new payload, return false
-   * NOTE: This routine may be executed in interrupt context!
-   * Do not ACK message or release mutex in here
-   *****************************************************************************/
+  /*****************************************************************************
+  * Handle the Message with ID "msgID".
+  * returns true, if handling of msg generates new payload
+  * if handling of msg does not generate new payload, return false
+  * NOTE: This routine may be executed in interrupt context!
+  * Do not ACK message or release mutex in here
+  *****************************************************************************/
   bool Core0_Handle_Msg(uint8_t msgID)
   {
     bool ret = false;
@@ -105,25 +152,45 @@ typedef struct {
         REF_Dp_list   = *(DPList_Elem_T***) (buf1to0.buff+sizeof(List_Elem_T*));
         DEBUG_PRINTF("REF_item_list and REF_Dp_list set...\n");
         break;
+      /* COP***** 010 *****
+       * Error/diagnostic msg from Core1: forward to I2C master output buffer.
+       * Text in buf1to0 is not NUL terminated, length is in uSize
+       */
+      case IPC_MSG_1TO0_ERRMSGSTR:
+        output_putsl((const char *)buf1to0.buff, (uint8_t)buf1to0.uSize);
+        break;
       default:
         DEBUG_PRINTF("No handler for IPC msg #%d\n", msgID);
     } /* switch */
     return ret;
   }
-  /******************************************************************************
-   * Handle a previously received msg. All message parameters are stored in
-   * "RECV_msg1to0"
-   * Handler MUST send an ACK and release the mutex
-   *****************************************************************************/
+  /*****************************************************************************
+  * Handle a previously received msg. All message parameters are stored in
+  * "RECV_msg1to0"
+  * Handler MUST send an ACK and release the mutex
+  *****************************************************************************/
   void task_handle_ipc0 ( uint32_t arg ) 
   {
     UNUSED(arg);
     /* Handle message and update payload flag to represent payload of ACK message*/
-    if ( !Core0_Handle_Msg(RECV_msg1to0.cooked.MsgID) ) 
+    //COP***** 009 *****
+    if ( Core0_Handle_Msg(RECV_msg1to0.cooked.MsgID) ) 
       RECV_msg1to0.cooked.flags |= MSG_FLAG_PLD;
     else
       RECV_msg1to0.cooked.flags &= ~MSG_FLAG_PLD;
     IPC_AckCore0to1(RECV_msg1to0);
+  }
+
+  /*****************************************************************************
+  * COP***** 012 *****
+  * @brief  Direct access to the Core0->Core1 payload buffer, to avoid an extra
+  *         RAM copy. Returns NULL while an IPC message is in progress. The
+  *         caller packs its data and then calls Core0_Send_Gui_Elem or
+  *         Core0_Send_Datapoint with this pointer, in the same task run.
+  *****************************************************************************/
+  void *IPC_Core0_TxBuf ( void )
+  {
+    return IPC_Busy() ? NULL : buf0to1.buff;
   }
 
   /******************************************************************************
@@ -167,10 +234,8 @@ typedef struct {
 
   bool Core0_Init_IPC_Comm ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core0_Init_IPC_Comm_Internal, FSM_Ipc );
-    FSM_SetWaitRetries(&ipcfsm, IPC_INIT_WAITRETRIES);
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core0_Init_IPC_Comm_Internal, onCompletion, IPC_INIT_WAITRETRIES);
   }
 
   /******************************************************************************
@@ -190,9 +255,8 @@ typedef struct {
 
   bool Core0_SendEcho ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core0_SendEcho_Internal, FSM_Ipc );
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core0_SendEcho_Internal, onCompletion, 0);
   }
 
   /******************************************************************************
@@ -209,9 +273,8 @@ typedef struct {
 
   bool Core0_Qry_Versioninfo ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core0_Qry_VersioninfoInternal, FSM_Ipc );
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core0_Qry_VersioninfoInternal, onCompletion, 0);
   }
  
   /******************************************************************************
@@ -228,14 +291,13 @@ typedef struct {
 
   bool Core0_Qry_GUIinfo ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core0_Qry_GUIinfoInternal, FSM_Ipc );
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core0_Qry_GUIinfoInternal, onCompletion, 0);
   }
 
-  /******************************************************************************
-   * IPC Core0 send GUI Element Data to Core 1
-   *****************************************************************************/
+  /*****************************************************************************
+  * IPC Core0 send GUI Element Data to Core 1
+  *****************************************************************************/
   static bool Core0_Send_Gui_Elem_Internal ( void* userdata, IPC_ResultCB pfAck )
   { 
     /* 
@@ -249,7 +311,10 @@ typedef struct {
 
     /* Copy to sendbuf and msg Core1 */
     buf0to1.uSize = size;
-    memcpy_fast(buf0to1.buff, userdata, size);
+    /* COP***** 012 *****
+     * no copy needed, if caller packed directly into buf0to1 (IPC_Core0_TxBuf)
+     */
+    if ( userdata != buf0to1.buff ) memcpy_fast(buf0to1.buff, userdata, size);
     /* Send */
     IPC_SignalCore0to1 (IPC_MSG_0TO1_GUIELEM, true, pfAck );
     return true;
@@ -257,15 +322,13 @@ typedef struct {
 
   bool Core0_Send_Gui_Elem ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core0_Send_Gui_Elem_Internal, FSM_Ipc );
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
-    return true;
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core0_Send_Gui_Elem_Internal, onCompletion, 0);
   }
 
-  /******************************************************************************
-   * IPC Core0 send Datapoint update to Core 1
-   *****************************************************************************/
+  /*****************************************************************************
+  * IPC Core0 send Datapoint update to Core 1
+  *****************************************************************************/
   static bool Core0_Send_Datapoint_Internal ( void* userdata, IPC_ResultCB pfAck )
   { 
     /* 
@@ -277,7 +340,10 @@ typedef struct {
 
     /* Copy to sendbuf and msg Core1 */
     buf0to1.uSize = size;
-    memcpy_fast(buf0to1.buff, userdata, size);
+    /* COP***** 012 *****
+     * no copy needed, if caller packed directly into buf0to1 (IPC_Core0_TxBuf)
+     */
+    if ( userdata != buf0to1.buff ) memcpy_fast(buf0to1.buff, userdata, size);
     /* Send */
     IPC_SignalCore0to1 (IPC_MSG_0TO1_DATAPOINT, true, pfAck );
     return true;
@@ -285,10 +351,8 @@ typedef struct {
 
   bool Core0_Send_Datapoint ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core0_Send_Datapoint_Internal, FSM_Ipc );
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
-    return true;
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core0_Send_Datapoint_Internal, onCompletion, 0);
   }
 
   /******************************************************************************
@@ -305,9 +369,8 @@ typedef struct {
 
   bool Core0_Send_GUIreset ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core0_Send_GUIresetInternal, FSM_Ipc );
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core0_Send_GUIresetInternal, onCompletion, 0);
   }
 
 
@@ -387,6 +450,30 @@ typedef struct {
     return true; 
   }
 
+  /******************************************************************************
+   * IPC Send ErrMsg Str from Core1 to Core 0
+   *****************************************************************************/
+  static bool Core1_SendErrMsg_Internal ( void* userdata, IPC_ResultCB pfAck )
+  { 
+    /* NUL terminated err msg string is passed in userdata. Copy to transfer */
+    /* buf and send                                                          */
+    char *errmsg = (char *)userdata;
+    pbuf1to0->uSize = strlen(errmsg);
+    memcpy_fast(pbuf1to0->buff,errmsg, pbuf1to0->uSize);
+    /* Send with payload */
+    IPC_SignalCore1to0 (IPC_MSG_1TO0_ERRMSGSTR,true, pfAck );
+    return true;
+  }
+
+  bool Core1_SendErrMsg ( void* arg, IPC_ResultCB onCompletion )
+  {
+    /* COP***** 011 *****
+     * pm1to0/pbuf1to0 are known only after IPC_MSG_0TO1_INIT from Core0
+     */
+    if ( !pbuf1to0 || !pm1to0 ) return false;
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core1_SendErrMsg_Internal, onCompletion, 0);
+  }
   /******************************************************************************
    * Handle the Message with ID "msgID".
    * returns true, if handling of msg generates new payload
@@ -475,9 +562,10 @@ typedef struct {
 
   bool Core1_SendEcho ( void* arg, IPC_ResultCB onCompletion )
   {
-    FSM_Init(&ipcfsm, arg, Core1_SendEcho_Internal, FSM_Ipc );
-    if ( onCompletion ) FSM_SetCB(&ipcfsm, onCompletion);
-    FSM_Start(&ipcfsm);
+    //COP***** 011 *****
+    if ( !pbuf1to0 || !pm1to0 ) return false;
+    //COP***** 006 *****
+    return IPC_StartFsm(arg, Core1_SendEcho_Internal, onCompletion, 0);
   }
 
 #endif
@@ -491,9 +579,13 @@ typedef struct {
 #ifdef RP2040_M0_0
   #define SMNAME  "FSM_CORE0"
   #define IPC_CLAIM_MUTEX(b) IPC_Core0_ClaimMutexNoWait(b)
+  //COP***** 007 *****
+  #define IPC_ABANDON_SENDID() IPC_Core0_AbandonSendID()
 #else
   #define SMNAME  "FSM_CORE1"
   #define IPC_CLAIM_MUTEX(b) IPC_Core1_ClaimMutexNoWait(b)
+  //COP***** 007 *****
+  #define IPC_ABANDON_SENDID() IPC_Core1_AbandonSendID()
 #endif
 
 /******************************************************************************
@@ -532,10 +624,10 @@ typedef enum {
       return false; // cancel timer
   }
 
-  /*-----------------------------------------------------------------------------
-   * FSM Helper functions:Timeout when waiting for Ack-Message 
-   * this callback ist called only when waiting for acknowledge timed out !!!
-   *---------------------------------------------------------------------------*/
+/*******************************************************************************
+* FSM Helper functions:Timeout when waiting for Ack-Message
+* this callback ist called only when waiting for acknowledge timed out !!!
+*******************************************************************************/
 bool ack_wait_cb(repeating_timer_t *rt) 
   {
       /* we passed the fsm data in timers user_data field */
@@ -548,6 +640,8 @@ bool ack_wait_cb(repeating_timer_t *rt)
         #endif
       } else {
         /* we got no ACK, no more retries, so final state is "failed" */
+        //COP***** 007 *****
+        IPC_ABANDON_SENDID();
         FSM_SetResult(fsm, SM_FINALSTATE_FAIL);
         FSM_Goto( fsm, IPC_STATE_FINISHWMUTEX );
         DEBUG_PRINTF("Timeout when waiting for ACK\n");
@@ -555,24 +649,31 @@ bool ack_wait_cb(repeating_timer_t *rt)
       return false; // cancel timer in any case
   }
 
-  /*-----------------------------------------------------------------------------
-   * FSM Helper functions: Callback when ACK was received, 
-   * will be executed in interrupt context
-   *---------------------------------------------------------------------------*/
-  void FSM_AckCB ( bool )
+  /*****************************************************************************
+  * FSM Helper functions: Callback when ACK was received,
+  * will be executed in interrupt context
+  *****************************************************************************/
+  void FSM_AckCB ( bool bAck )
   {
+    /* COP***** 007 *****
+     * an ACK with wrong ID is ignored, the ACK wait timer keeps running
+     */
+    if ( !bAck ) {
+      DEBUG_PRINTF(SMNAME": wrong ACK ignored\n");
+      return;
+    }
     FSM_Goto(&ipcfsm, IPC_STATE_GOTACK);
   }
 
-  /******************************************************************************
-   * State machine for IPC message sending
-   * will always be called initially with state 0
-   * - addr of m0to1 Mutex
-   * - addr of buf0to1 and buf1to0
-   * Must be the first msg to be sent to core 1, core1 will wait for this before
-   * core1 initialization is finished
-   * NOTE: msg content is passed via fixed buffer
-   *****************************************************************************/
+  /*****************************************************************************
+  * State machine for IPC message sending
+  * will always be called initially with state 0
+  * - addr of m0to1 Mutex
+  * - addr of buf0to1 and buf1to0
+  * Must be the first msg to be sent to core 1, core1 will wait for this before
+  * core1 initialization is finished
+  * NOTE: msg content is passed via fixed buffer
+  *****************************************************************************/
   void FSM_Ipc ( IPC_FmsT *fsm )
   {
       #if DEBUG_IPC > 1
@@ -591,16 +692,23 @@ bool ack_wait_cb(repeating_timer_t *rt)
           }
           break;
         case IPC_STATE_SEND:
+          /* COP***** 008 *****
+           * Enter WAITACK and start the ACK timer _before_ the message is pushed
+           * to the FIFO. A fast ACK (IRQ) sets GOTACK, which must not be
+           * overwritten afterwards, and GOTACK always cancels a valid timer.
+           * The state is set directly, so the WAITACK case is not executed here.
+           */
+          fsm->current_state = IPC_STATE_WAITACK;
+          add_repeating_timer_ms (MUTEX_LOCK_TMO, ack_wait_cb, fsm, &wait_timer);
           /* Assemble and send message */
-          if ( fsm->sendfunc(fsm->sendarg, FSM_AckCB) ) {
-            /* if successful: wait for ACK*/
-            FSM_Goto( fsm, IPC_STATE_WAITACK );
-          } else {
+          if ( !fsm->sendfunc(fsm->sendarg, FSM_AckCB) ) {
             /* Send failed: terminate */
+            cancel_repeating_timer(&wait_timer);
             FSM_SetResult(fsm, SM_FINALSTATE_FAIL);
             FSM_Goto( fsm, IPC_STATE_FINISHWMUTEX );
           }
           break;
+          /*** EOC ***/
         case IPC_STATE_WAITACK:
             /* Setup timer to wait for ACK */
             add_repeating_timer_ms (MUTEX_LOCK_TMO, ack_wait_cb, fsm, &wait_timer);
@@ -618,10 +726,16 @@ bool ack_wait_cb(repeating_timer_t *rt)
         case IPC_STATE_FINISHNOMUTEX:
           /* Terminate the state machine, be sure the result has been set before */
           FSM_Terminate(fsm);
+          #if RP2040_M0_0
+            /* COP***** 013 *****
+             * XML parser pauses while IPC is busy: let it continue now
+             */
+            TaskNotify(TASK_XML);
+          #endif
           break;
         default:
           /* unhandeled state */
-          DEBUG_PRINTF("FSM_Core0: unknown state #%d\n");
+          DEBUG_PRINTF(SMNAME": unknown state #%d\n", fsm->current_state);
           FSM_Terminate(fsm);
       } // switch
   }

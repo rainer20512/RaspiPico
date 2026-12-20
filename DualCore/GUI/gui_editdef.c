@@ -79,7 +79,8 @@ const  GUI_Edit_T edit_style = {
     { STYLE_SHADOWOPA,    "shadowopaqe",  GUI_UINT8,  offsetof(GUI_Style_T, shadow_opa) }, 
     { STYLE_SHADOWXREF,   "shadowxref",   GUI_UINT8,  offsetof(GUI_Style_T, sh_x) }, 
     { STYLE_SHADOWYREF,   "shadowyref",   GUI_UINT8,  offsetof(GUI_Style_T, sh_y) }, 
-    { STYLE_SHADOWCOLOR,  "shadowColor",  GUI_RGB888, offsetof(GUI_Style_T, shadowcolor) }, 
+    //COP***** 020 *****
+    { STYLE_SHADOWCOLOR,  "shadowcolor",  GUI_RGB888, offsetof(GUI_Style_T, shadowcolor) }, 
 /*21*/
     { STYLE_TEXTALIGN,    "textalign",    GUI_UINT8,  offsetof(GUI_Style_T, textalign) }, 
     { STYLE_TEXTCOLOR,    "textcolor",    GUI_RGB888, offsetof(GUI_Style_T, textcolor) }, 
@@ -90,7 +91,8 @@ const  GUI_Edit_T edit_style = {
     { STYLE_ARCCOLOR,     "arccolor",     GUI_RGB888, offsetof(GUI_Style_T, arccolor) }, 
     { STYLE_LINEWIDTH,    "linewidth",    GUI_UINT8,  offsetof(GUI_Style_T, linewidth) },     
     { STYLE_LINECOLOR,    "linecolor",    GUI_RGB888, offsetof(GUI_Style_T, linecolor) },     
-    { STYLE_LINEWIDTH,    "lineopaque",   GUI_UINT8,  offsetof(GUI_Style_T, lineopa) },     
+    //COP***** 016 *****
+    { STYLE_LINEOPA,      "lineopaque",   GUI_UINT8,  offsetof(GUI_Style_T, lineopa) },     
     { STYLE_NAME,         "name",         GUI_STRING, offsetof(GUI_Style_T, name) }, 
   },
 };
@@ -195,7 +197,7 @@ const  GUI_Edit_T edit_image = {
   .receipe   = { 
 /* 01 */
     { IMAGE_IMAGE,        "rawimage",       GUI_RAWIMG, offsetof(GUI_Image_T, image) }, 
-    { IMAGE_IMAGE,        "style",          GUI_STYLE,  offsetof(GUI_Image_T, style) }, 
+    { IMAGE_STYLE,        "style",          GUI_STYLE,  offsetof(GUI_Image_T, style) }, 
     { IMAGE_XOFS,         "xofs",           GUI_INT16,  offsetof(GUI_Image_T, xofs) }, 
     { IMAGE_YOFS,         "yofs",           GUI_INT16,  offsetof(GUI_Image_T, yofs) }, 
     { IMAGE_ALIGN,        "align",          GUI_UINT8,  offsetof(GUI_Image_T, align) }, 
@@ -274,7 +276,8 @@ const GUI_Edit_T *Find_EditInfoByType( GUI_Edit_Enum gui_type )
 const GUI_Edit_T *FindEditInfoByName( const char *name, const size_t namelen)
 {
     for ( uint32_t i=0; i <GUI_ELEM_MAX; i++ ) {
-        if ( strncmp(gui_to_receipe[i].name,name, namelen) == 0 ) 
+        //COP***** 020 *****
+        if ( strlen(gui_to_receipe[i].name) == namelen && strncmp(gui_to_receipe[i].name,name, namelen) == 0 )
             return gui_to_receipe[i].gui_edit;
     }
     #if DEBUG_GUIEDIT > 0
@@ -296,7 +299,8 @@ const GUI_Edit_T *FindEditInfoByName( const char *name, const size_t namelen)
 int32_t GetReceipeIdxByName( const GUI_Edit_T *edit, const char *name, const size_t namelen)
 {
     for ( uint32_t i = 0; i < edit->count; i++ ) {
-        if ( strncmp(edit->receipe[i].elem_name, name, namelen) == 0 ) {
+        //COP***** 020 *****
+        if ( strlen(edit->receipe[i].elem_name) == namelen && strncmp(edit->receipe[i].elem_name, name, namelen) == 0 ) {
             return i;
         }
     }

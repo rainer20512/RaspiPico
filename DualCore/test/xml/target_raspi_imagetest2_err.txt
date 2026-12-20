@@ -1,0 +1,2 @@
+XML-Parser V1.±.0 on LVGL V9.4.0
+XML unexpected closå @289: imáge

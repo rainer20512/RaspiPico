@@ -1,0 +1,162 @@
+# COM10 log start 2026-12-20T21:17:57.6061305+01:00
+# COM10 opened 2026-12-20T21:17:57.6446727+01:00
+21:18:13.146 Received GUI element of type Screen
+21:18:13.154 Resetting GUI...
+21:18:13.154 Core1: GUI-Reset start ...
+21:18:13.154 Core1: GUI-Reset finished
+21:18:13.154 Core1: Screen Default created
+21:18:13.762 Received GUI element of type Style
+21:18:13.762 Core1: Style Labelstyle created
+21:18:14.084 Received GUI element of type Label
+21:18:14.084 Err: No private data for label
+21:18:14.084 Core1: Label Label01 created
+21:18:14.566 Received GUI element of type Datapoint
+21:18:14.566 N=V0, G=Default, P=bgcolor
+21:18:14.631 Received GUI element of type Datapoint
+21:18:14.631 N=V1, G=Label01, P=curval
+21:18:14.744 Received GUI element of type Datapoint
+21:18:14.746 N=V2, G=Labelstyle, P=height
+21:18:14.938 Received GUI element of type Datapoint
+21:18:14.938 N=V3, G=Labelstyle, P=textcolor
+21:18:23.282 Received GUI element of type Screen
+21:18:23.282 Resetting GUI...
+21:18:23.282 Core1: GUI-Reset start ...
+21:18:23.282 Screen Default deleted
+21:18:23.282 Label Label01 deleted
+21:18:23.282 Style Labelstyle reset
+21:18:23.282 Core1: GUI-Reset finished
+21:18:23.282 Core1: Screen Default created
+21:18:23.813 Received GUI element of type Style
+21:18:23.813 Core1: Style ImgMain created
+21:18:24.196 Received GUI element of type Style
+21:18:24.196 Core1: Style ScaleMajor created
+21:18:24.500 Received GUI element of type Style
+21:18:24.500 Core1: Style ScaleMinor created
+21:18:24.922 Received GUI element of type Image
+21:18:24.922 Obj coords=(0,0), (240,240)
+21:18:24.922 Core1: Image Needle created
+21:18:25.763 Received GUI element of type Scale
+21:18:25.763 Err: No private data for scale
+21:18:25.763 Core1: Scale Scale01 created
+21:18:29.599 Received GUI element of type Screen
+21:18:29.599 Resetting GUI...
+21:18:29.599 Core1: GUI-Reset start ...
+21:18:29.599 Screen Default deleted
+21:18:29.599 Image Needle deleted
+21:18:29.599 Scale Scale01 deleted
+21:18:29.599 Style Labelstyle reset
+21:18:29.599 Style ImgMain reset
+21:18:29.599 Style ScaleMajor reset
+21:18:29.599 Style ScaleMinor reset
+21:18:29.599 Core1: GUI-Reset finished
+21:18:29.599 Core1: Screen Default created
+21:18:29.599 Received GUI element of type Style
+21:18:29.599 Core1: Style ScaleMajor updated
+21:18:29.889 Received GUI element of type Image
+21:18:29.889 Obj coords=(0,0), (100,9)
+21:18:29.889 Core1: Image Image01 created
+21:18:33.263 Received GUI element of type Screen
+21:18:33.302 Resetting GUI...
+21:18:33.302 Core1: GUI-Reset start ...
+21:18:33.302 Screen Default deleted
+21:18:33.302 Image Image01 deleted
+21:18:33.302 Style Labelstyle reset
+21:18:33.302 Style ImgMain reset
+21:18:33.303 Style ScaleMajor reset
+21:18:33.303 Style ScaleMinor reset
+21:18:33.303 Core1: GUI-Reset finished
+21:18:33.303 Core1: Screen Default created
+21:18:33.871 Received GUI element of type Style
+21:18:33.872 Core1: Style Labelstyle updated
+21:18:34.215 Received GUI element of type Label
+21:18:34.215 Err: No private data for label
+21:18:34.215 Core1: Label Label03 created
+21:18:34.806 Received GUI element of type Datapoint
+21:18:34.806 N=V3, G=Label03, P=rotate
+21:18:38.411 Received GUI element of type Screen
+21:18:38.412 Resetting GUI...
+21:18:38.412 Core1: GUI-Reset start ...
+21:18:38.413 Screen Default deleted
+21:18:38.413 Label Label03 deleted
+21:18:38.413 Style Labelstyle reset
+21:18:38.414 Style ImgMain reset
+21:18:38.414 Style ScaleMajor reset
+21:18:38.414 Style ScaleMinor reset
+21:18:38.414 Core1: GUI-Reset finished
+21:18:38.414 Core1: Screen Default created
+21:18:38.893 Received GUI element of type Style
+21:18:38.893 Core1: Style ImgMain updated
+21:18:39.245 Received GUI element of type Style
+21:18:39.245 Core1: Style ScaleMajor updated
+21:18:39.557 Received GUI element of type Style
+21:18:39.557 Core1: Style ScaleMinor updated
+21:18:39.975 Received GUI element of type Image
+21:18:39.975 Obj coords=(0,0), (240,240)
+21:18:39.975 Core1: Image Needle created
+21:18:40.663 Received GUI element of type Style
+21:18:40.663 Core1: Style Labelstyle updated
+21:18:41.144 Received GUI element of type Label
+21:18:41.144 Err: No private data for label
+21:18:41.144 Core1: Label ScLabel created
+21:18:41.894 Received GUI element of type Scale
+21:18:41.894 Err: No private data for scale
+21:18:41.894 Core1: Scale Scale01 created
+21:18:43.433 Received GUI element of type Datapoint
+21:18:43.433 N=V0, G=Scale01, P=curval
+21:18:43.435 Received GUI element of type Datapoint
+21:18:43.435 N=V1, G=ScLabel, P=scaler
+21:18:43.690 Received GUI element of type Datapoint
+21:18:43.694 N=V2, G=ScLabel, P=rotate
+21:18:47.649 Received GUI element of type Screen
+21:18:47.649 Resetting GUI...
+21:18:47.649 Core1: GUI-Reset start ...
+21:18:47.653 Screen Default deleted
+21:18:47.653 Image Needle deleted
+21:18:47.653 Label ScLabel deleted
+21:18:47.653 Scale Scale01 deleted
+21:18:47.655 Style Labelstyle reset
+21:18:47.655 Style ImgMain reset
+21:18:47.655 Style ScaleMajor reset
+21:18:47.655 Style ScaleMinor reset
+21:18:47.658 Core1: GUI-Reset finished
+21:18:47.658 Core1: Screen Default created
+21:18:47.796 Received GUI element of type Style
+21:18:47.796 Core1: Style ImgMain updated
+21:18:48.338 Received GUI element of type Style
+21:18:48.338 Core1: Style ScaleMajor updated
+21:18:48.631 Received GUI element of type Style
+21:18:48.631 Core1: Style ScaleMinor updated
+21:18:49.032 Received GUI element of type Image
+21:18:49.032 Obj coords=(0,0), (240,240)
+21:18:49.032 Core1: Image Needle created
+21:18:49.896 Received GUI element of type Scale
+21:18:49.896 Err: No private data for scale
+21:18:49.896 Core1: Scale Scale01 created
+21:18:51.384 Received GUI element of type Datapoint
+21:18:51.384 N=V0, G=Scale01, P=curval
+21:18:51.384 Received GUI element of type Datapoint
+21:18:51.384 N=V1, G=ScLabel, P=scaler
+21:18:51.639 Received GUI element of type Datapoint
+21:18:51.641 N=V2, G=ScLabel, P=rotate
+21:18:54.644 Received GUI element of type Screen
+21:18:54.644 Core1: Screen Default updated
+21:18:58.301 Received GUI element of type Style
+21:18:58.301 Core1: Style ImgMain updated
+21:18:58.301 Received GUI element of type Image
+21:18:58.301 Obj coords=(0,0), (240,240)
+21:18:58.301 Core1: Image Image01 created
+21:19:00.395 Received GUI element of type Screen
+21:19:00.395 Core1: Screen Scr created
+21:19:01.705 Received GUI element of type Style
+21:19:01.709 Core1: Style ImgMain updated
+21:19:10.127 Received GUI element of type Style
+21:19:10.127 Core1: Style Keks created
+21:19:10.720 Received GUI element of type Style
+21:19:10.720 Core1: Style Koks created
+21:19:11.359 Received GUI element of type Arc
+21:19:11.359 Core1: Arc Arc01 created
+21:19:12.659 Received GUI element of type Style
+21:19:12.659 Core1: Style Labelstyle updated
+21:19:15.656 Received GUI element of type Screen
+21:19:15.656 Core1: Screen Scr updated
+# COM10 log stop 2026-12-20T21:19:28.2007624+01:00

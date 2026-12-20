@@ -1,0 +1,9 @@
+﻿ssh.exe : XML-Parser V1.1.0 on LVGL V9.4.0
+In Zeile:1 Zeichen:837
++ ... mm:ss.fff'; & ssh -o BatchMode=yes rainer@192.168.1.66 "cd ~/i2c && . ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (XML-Parser V1.1.0 on LVGL V9.4.0:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Datapoint V1 creation error
+Datapoint V2 creation error

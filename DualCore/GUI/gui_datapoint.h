@@ -31,6 +31,6 @@ typedef struct {
 
 DP_Datapoint_T   *DP_New( char *name,  GUI_Edit_Enum elemtype, uint8_t propidx, XML_Datatype_Enum datatype );
 int8_t            DP_Add( char *name,  DP_Datapoint_T *newdp );
-
+uint8_t           DP_Get_NumUsed ( void );
 #endif /* USE_GUI_INTERFACE > 0 */
 #endif /* _GUI_DATAPOINT_H_ */

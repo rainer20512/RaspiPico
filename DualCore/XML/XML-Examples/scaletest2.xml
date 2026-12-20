@@ -1,0 +1,24 @@
+<screen name="Default" reset="1" bgcolor="0x0" bggradcolor="0xff00" bggraddir="1">
+    <style name="ImgMain" width="240" height="240" objectalign="9" bgopaqe="0" 
+    	textalign="2"   textcolor="0xff0000" textfont="BahnSbC.100"> 
+  	</style>
+    <style name="ScaleMajor" textalign="2" textcolor="0xffffff" linecolor="0xffffff" length="10" 
+    			 linewidth="3" textfont="Montserrat.14"> 
+  	</style>
+    <style name="ScaleMinor" textalign="2" textcolor="0xff00" linecolor="0xffffff" textfont="Montserrat.14"> 
+  	</style>
+		<image name="Needle" rawimage="ScNeedle0" style="ImgMain" xofs="47" yofs="0" align="9" scale="256"
+			 pivotx="3" pivoty="4"
+		/>	
+		</image>
+		<scale name="Scale01" mainstyle="ImgMain" majorstyle="ScaleMajor" minorstyle="ScaleMinor"
+			  totalticks="31" tickdistance="5" minval="10" maxval="40" curval="20" Mode="8"
+			  anglerange="270" rotation="135" myimage="Needle" 
+		/> 
+		</scale>  
+</screen>
+<datapointlist>
+		<datapoint name="V0" ref="Scale01" 		property="curval" />
+		<datapoint name="V1" ref="ScLabel" 		property="scaler" />
+		<datapoint name="V2" ref="ScLabel" 		property="rotate" />
+</datapointlist>

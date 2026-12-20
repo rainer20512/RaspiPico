@@ -1,0 +1,5 @@
+XML-Parser V1.1.0 on LVGL V9.4.0
+XML unknown attribute @160: hut
+XML unknown attribute @171: keksx
+XML unknown attribute @178: y
+XML syntax error @193 (5)

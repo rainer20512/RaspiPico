@@ -65,5 +65,7 @@ void FSM_Start          ( IPC_FmsT *fsm);
 void FSM_Goto           ( IPC_FmsT *fsm, uint32_t new_state );
 void FSM_Terminate      ( IPC_FmsT *fsm );
 void FSM_SetResult      ( IPC_FmsT *fsm, IPC_FinalResultT result);
+//COP***** 005 *****
+bool FSM_IsBusy         ( const IPC_FmsT *fsm );
 
 #endif /* __IPC_FMS_H_ */

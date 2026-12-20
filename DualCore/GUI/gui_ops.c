@@ -239,7 +239,113 @@ void GUI_Init_Ops_Core1(void)
 
         DEBUG_PRINTF("Core1: GUI-Reset finished\n"); 
     }
-#endif
+
+    /******************************************************************************
+     * functions to send error/diagnostics msgs to i2c master via Core0
+     *****************************************************************************/     
+
+    #include "system/ipc_msg.h"
+
+    #define ERRBUFLEN 80
+    /* make sure, the IPC transfer buf is capable to store the err msg buffer */
+    #if  IPC_BUFSIZE < ERRBUFLEN 
+        #error "Error Msg Buffer too large"
+    #endif
+
+    char errbuf[ERRBUFLEN];
+    //COP***** 014 *****
+    static uint8_t lost_errmsgs = 0;     /* number of msgs dropped while IPC was busy */
+
+    /***************************************************************************
+    * COP***** 014 *****
+    * errbuf may only be written, if no IPC msg is in progress (it is copied in
+    * the FSM's send state later). Otherwise count the msg as lost.
+    * Returns the number of chars written as prefix "(+n lost) " into errbuf
+    * or -1, if the msg cannot be sent now.
+    ***************************************************************************/
+    static int i2c_err_prepare ( void )
+    {
+      if ( IPC_Busy() ) {
+        if ( lost_errmsgs < 255 ) lost_errmsgs++;
+        return -1;
+      }
+      if ( lost_errmsgs == 0 ) return 0;
+      int n = snprintf(errbuf, ERRBUFLEN, "(+%u lost) ", lost_errmsgs);
+      return ( n < 0 || n >= ERRBUFLEN ) ? 0 : n;
+    }
+
+    /***************************************************************************
+    * COP***** 014 *****
+    * send errbuf, reset lost counter on success
+    ***************************************************************************/
+    static void i2c_err_send ( void )
+    {
+      if ( Core1_SendErrMsg(errbuf, NULL ) ) {
+        lost_errmsgs = 0;
+      } else if ( lost_errmsgs < 255 ) {
+        lost_errmsgs++;
+      }
+    }
+    /*** EOC ***/
+
+    /***************************************************************************
+    * @brief put a string with specified length to output buffer
+    * @param str  - character vector
+    * @param len  - length of this vector
+    * @note  if not all characters will fit into output buffer, partial string
+    *        only is copied.
+    ***************************************************************************/
+    void i2c_putsl( const char *in, uint8_t len )
+    {
+      //COP***** 014 *****
+      int ofs = i2c_err_prepare();
+      if ( ofs < 0 ) return;
+      uint8_t maxlen = ( len >= ERRBUFLEN-ofs ? ERRBUFLEN-1-ofs : len );
+      memcpy_fast(errbuf+ofs, in, maxlen);
+      /* append terminating \0 */
+      *(errbuf+ofs+maxlen) = '\0';
+
+      /* Send buffer to core 0 */
+      //COP***** 014 *****
+      i2c_err_send();
+    }
+
+    /******************************************************************************
+     * @brief put a NULL terminated stringto output buffer
+     * @param str  - NULL terminated character vector
+     * @note  if not all characters will fit into output buffer, partial string
+     *        only is copied.
+     *****************************************************************************/
+    void i2c_puts(const char *in)
+    {
+      i2c_putsl(in, strlen(in) );
+    }
+
+    /***************************************************************************
+    * @brief pprintf function to write to output buffer
+    * @param standard printf arguments
+    * @note  if not all characters will fit into output buffer, partial printf
+    *        result only is copied.
+    ***************************************************************************/
+    void i2c_printf(const char *format, ...)
+    {
+      //COP***** 014 *****
+      int ofs = i2c_err_prepare();
+      if ( ofs < 0 ) return;
+      /* write to output buffer */
+      va_list args;
+      va_start (args, format);
+      //COP***** 014 *****
+      int16_t written = vsnprintf(errbuf+ofs,ERRBUFLEN-ofs, format,args );
+      va_end (args);
+
+      /* Send buffer to core 0 */
+      //COP***** 014 *****
+      i2c_err_send();
+    }
+
+
+#endif /* RP2040_M0_1 || defined(CORE1_SIM) */
 
 
 

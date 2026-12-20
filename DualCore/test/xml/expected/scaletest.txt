@@ -1,0 +1,101 @@
+NEW screen
+SET screen name=Default
+SET screen reset=1
+SET screen bgcolor=0x0
+SET screen bggradcolor=0xff00
+SET screen bggraddir=1
+SEND screen
+NEW style
+SET style name=ImgMain
+SET style width=240
+SET style height=240
+SET style objectalign=9
+SET style bgopaqe=0
+SET style textalign=2
+SET style textcolor=0xff0000
+SET style textfont=BahnSbC.100
+SEND style
+NEW style
+SET style name=ScaleMajor
+SET style textalign=2
+SET style textcolor=0xffffff
+SET style linecolor=0xffffff
+SET style length=10
+SET style linewidth=3
+SET style textfont=Montserrat.14
+SEND style
+NEW style
+SET style name=ScaleMinor
+SET style textalign=2
+SET style textcolor=0xff00
+SET style linecolor=0xffffff
+SET style textfont=Montserrat.14
+SEND style
+NEW image
+SET image name=Needle
+SET image rawimage=ScNeedle0
+SET image style=ImgMain
+SET image xofs=47
+SET image yofs=0
+SET image align=9
+SET image scale=256
+SET image pivotx=3
+SET image pivoty=4
+SEND image
+NEW style
+SET style name=Labelstyle
+SET style width=180
+SET style height=80
+SET style objectalign=9
+SET style bgopaqe=0
+SET style bgcolor=0x000000
+SET style borderwidth=0
+SET style textalign=2
+SET style textcolor=0x000000
+SET style textfont=BahnSbC.60
+SEND style
+NEW label
+SET label name=ScLabel
+SET label caption=20.0V
+SET label x=0
+SET label y=70
+SET label style=Labelstyle
+SET label curval=-1234
+SET label scaler=-3
+SET label formatstr=%d.%03d
+SET label pivotx=90
+SET label pivoty=40
+SEND label
+NEW scale
+SET scale name=Scale01
+SET scale mainstyle=ImgMain
+SET scale majorstyle=ScaleMajor
+SET scale minorstyle=ScaleMinor
+SET scale totalticks=31
+SET scale tickdistance=5
+SET scale minval=10
+SET scale maxval=40
+SET scale curval=20
+SET scale mode=8
+SET scale anglerange=270
+SET scale rotation=135
+SET scale myimage=Needle
+SET scale mylabel=ScLabel
+SEND scale
+NEW datapoint
+SET datapoint name=V0
+SET datapoint ref=Scale01
+SET datapoint property=curval
+SEND datapoint
+NEW datapoint
+SET datapoint name=V1
+SET datapoint ref=ScLabel
+SET datapoint property=scaler
+SEND datapoint
+NEW datapoint
+SET datapoint name=V2
+SET datapoint ref=ScLabel
+SET datapoint property=rotate
+SEND datapoint
+--
+OUT <version>

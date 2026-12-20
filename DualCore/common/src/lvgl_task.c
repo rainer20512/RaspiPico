@@ -79,13 +79,31 @@ bool Lvgl_TimerCB ( repeating_timer_t *my_timer )
    return false;
 }
 
+/* COP***** 024 ***** minimum wait between two lv_timer_handler calls */
+#define LVGL_MIN_WAIT_MS   5
+
 void task_handle_lvgl1( uint32_t arg )
 {
     UNUSED(arg);
+    /* COP***** 023 ***** diagnostics: report long lv_timer_handler calls */
+    //COP***** 023 *****
+    uint32_t t_start = get_ms_since_start();
     uint32_t time_till_next = lv_timer_handler();
+    //COP***** 023 *****
+    uint32_t t_now = get_ms_since_start();
+    //COP***** 023 *****
+    if ( t_now - t_start > 100 ) DEBUG_PRINTF("LVGL: lv_timer_handler took %lu ms @%lu ms\n", (unsigned long)(t_now - t_start), (unsigned long)t_now);
 
     #if 1
         if(time_till_next == LV_NO_TIMER_READY) time_till_next = LV_DEF_REFR_PERIOD; /*handle LV_NO_TIMER_READY. Another option is to `sleep` for longer*/
+        /* COP***** 024 *****
+         * lv_timer_handler returns 0, if a LVGL timer is overdue. The task would
+         * be notified again after 1 us, and tasks with a higher number
+         * would never run (COP***** 027 *****: TASK_COM and TASK_LOG are
+         * numbered before LVGL now, the minimum wait still limits CPU load).
+         */
+        //COP***** 024 *****
+        if ( time_till_next < LVGL_MIN_WAIT_MS ) time_till_next = LVGL_MIN_WAIT_MS;
         // os_delay_ms(time_till_next);
         add_repeating_timer_ms (time_till_next, Lvgl_TimerCB, NULL, &lvgl_update_timer);
         // MsTimerSetAbs ( MILLISEC_TO_TIMERUNIT(time_till_next), Lvgl_TimerCB, 0 );

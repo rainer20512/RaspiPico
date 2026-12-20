@@ -1,0 +1,14 @@
+<screen name="Default" reset="1" bgcolor="0x000000" bggradcolor="0x3fbf3f:DP00" bggraddir="1">
+    <style name="Labelstyle" width="180" height="80" objectalign="0" 
+    	bgopaqe="0" bgcolor="0x000000"
+    	borderwidth="0"
+    	textalign="0"   textcolor="0x00ff00" textfont="BahnSbC.80"
+  	/>
+		<label name="Label03" caption="Rotate!" x="40" y="120" style="Labelstyle"	
+		pivotx="45" pivoty="20" rotate="900">	
+		</label>
+</screen>
+
+<datapointlist>
+		<datapoint name="V3" ref="Label03" property="rotate" />
+</datapointlist>

@@ -1,0 +1,199 @@
+changes in Dual_Core                                     started 20.12.2026 RHB
+-------------------------------------------------------------------------------
+<id>. <topic> 
+     <details>
+     Changes will be tagged with //<coder>***** <id> ***** in code, before first changed line
+     when more comment lines follow immediately, change tag to /* <coder>***** <id> ***** instead to avoid separate opening comment lines
+     multiline comments are closed with */ on a separate line 
+     when changed/inserted code lines exceed 10, the end of changes will also be tagged by /*** EOC ***/
+     indentiation here is 5. <id> has 3 digits, leading zeros
+     empty line between consecutive entries in this file.
+     <coder> : RHB = du megaexperte
+               COP = Claude/Opus
+     comments regarding whole functions are enclosed in unindented
+     /************************************************************************* (79 asteriks, so resulting line length is 80 )
+     and
+     *************************************************************************/
+     lines between start with unindented <asterik><blank>
+     immediately following or predeeding coder tags and comments shall be included in these funcion comments
+Example:
+
+001. Invented Changes.txt
+     Used to log all relevant code changes between releases
+
+003. IPC: ACKs and requests handled separately in FIFO IRQ, no dropped FIFO words
+     ipc.c, core0/core1_sio_irq_handler, core0/core1_handle_fifo:
+     IRQ reads all pending FIFO words in a loop. ACKs are evaluated directly from
+     the local packet, only requests are stored in RECV_msg1to0 / RECV_msg0to1.
+     handle_fifo functions are static now and take the packet as parameter.
+     CORE1_SIM path in IPC_AckCore1to0 adapted.
+
+004. IPC: correct parameters for multicore_launch_core1_raw
+     ipc.c, IPC_Start_Core1: sp is passed as value (was address of a local
+     variable on Core0 stack), vector_table as address of Core1 vector table
+     (was its first word). Was harmless, Core1 Reset_Handler sets SP and VTOR.
+
+005. IPC FSM: busy state query
+     ipc_fsm.c/.h: new FSM_IsBusy(), true while FSM is initialized or running.
+
+006. IPC: only one message per core in progress, no overwriting of a running message
+     ipc_msg.c/.h: new IPC_Busy() and static IPC_StartFsm(). All Core0_xxx/Core1_xxx
+     send functions use IPC_StartFsm, which atomically checks busy and claims
+     the FSM. Returns false if busy. Fixes missing return values as well.
+
+007. IPC: ACK with wrong ID ignored, send ID skipped after final timeout
+     ipc_msg.c FSM_AckCB evaluates bAck (was ignored, any ACK counted as success).
+     ipc.c/.h new IPC_Core0/1_AbandonSendID, called in ack_wait_cb when no retry
+     is left, so a late ACK does not match the next message.
+
+008. IPC FSM: ACK timer started before FIFO push
+     ipc_msg.c FSM_Ipc state SEND: sets WAITACK and starts ACK timer before the
+     message is sent. A fast ACK can no longer be overwritten by WAITACK, and
+     GOTACK always cancels a valid timer.
+
+009. IPC: inverted payload flag in task_handle_ipc0
+     ipc_msg.c: PLD flag of ACK is now set when Core0_Handle_Msg created payload,
+     as on Core1.
+
+010. IPC: Core0 handles error messages from Core1
+     ipc_msg.c Core0_Handle_Msg: new case IPC_MSG_1TO0_ERRMSGSTR, forwards text
+     to I2C master via output_putsl.
+
+011. IPC: Core1 does not send before IPC init from Core0
+     ipc_msg.c Core1_SendErrMsg / Core1_SendEcho return false, as long as
+     pm1to0 / pbuf1to0 are not set by IPC_MSG_0TO1_INIT.
+
+012. IPC/GUI: GUI elements and datapoints packed directly into IPC buffer
+     ipc_msg.c/.h new IPC_Core0_TxBuf (NULL if busy), buf0to1/buf1to0 word aligned,
+     no self copy in send functions. gui_def.c: static sendbuf removed,
+     dp_lists.c: static ipcsend removed, DP_Pack gets buffer pointer,
+     DP_Update_Core0 returns false if IPC is busy. Saves RAM.
+
+013. XML: parser pauses while IPC is busy
+     xml_parser_main.c task_handle_xml parses tokens only while !IPC_Busy(),
+     ipc_msg.c FSM_Ipc notifies TASK_XML on Core0 when a message is finished.
+     xml_feeder.c send_slave_flags reports I2C_SLAVEFLAG_BUSY also while IPC busy.
+
+014. GUI: Core1 error messages while IPC busy
+     gui_ops.c i2c_putsl / i2c_printf: errbuf is only written when IPC is free,
+     otherwise message is counted as lost. Next sent message gets prefix
+     "(+n lost) ".
+
+015. IPC: Core1->Core0 messages in CORE1_SIM mode
+     ipc.c IPC_SignalCore1to0 and IPC_AckCore0to1 have a CORE1_SIM path now,
+     like the other direction. Before, both pushed into the FIFO that nobody
+     reads in SIM mode: error messages from Core1 timed out, after 8 words
+     push_blocking would hang.
+
+016. GUI: copy/paste errors in style line properties
+     gui_editdef.c: receipe entry "lineopaque" used STYLE_LINEWIDTH (copy/paste),
+     now STYLE_LINEOPA.
+     lvgl_update.c: removing line color / line opa removed LV_STYLE_ARC_WIDTH /
+     LV_STYLE_ARC_OPA instead of LV_STYLE_LINE_COLOR / LV_STYLE_LINE_OPA.
+
+017. XML feeder: hardened I2C input and output
+     xml_feeder.c/.h: packets with length byte > MASTER_TXSIZE are dropped (was
+     written beyond i2c_in), an incomplete packet is discarded at the end of the
+     I2C transaction, the termination char 0x04 ends a raw packet and is not
+     passed to the parser. GET_DP limits count to DP_PER_XML_XFER, DP list may
+     be missing (REF_Dp_list NULL). PARSER_RESET only sets xml_reset_req, the
+     reset is executed by task_handle_xml, raw data is dropped
+     while it is pending. Output: length and flags are written at once, data is
+     written into the TX FIFO without gaps (the Raspi I2C master corrupts bit 7
+     after clock stretching), the fill loop ends at STOP, abort or timeout.
+     The RX FIFO is read completely before the end of a transaction is
+     evaluated (the SDK signals FINISH before RECEIVE in the same interrupt).
+     No debug output in interrupt context, errors are counted and printed by
+     task_handle_xml. Text added while the master reads is kept for the next read,
+     text overwritten by a binary answer is reported as "(+n lost)" (n chars).
+     output_xxx disable interrupts while changing the buffer. BUSY flag: reset
+     pending, IPC busy or unparsed input. Overrun message counts lost chars.
+
+018. XML lexer: new character based lexer
+     xml_lexer.c/.h new: reads the parser input ring char by char, tags may be
+     split at any position. Events OPEN, ATTR, TAGEND, SELFCLOSE, CLOSE, ERROR.
+     Names are converted to lowercase and limited to ID_MAXNAMELEN, values to
+     64 chars (both with truncation flag), unquoted values are accepted.
+     Prolog, comments and declarations are skipped. After a syntax error the
+     input is skipped to the next '>' or '<'. No heap, no token buffer.
+
+019. XML parser: table driven parser, replaces token based parser
+     xml_parser_funcs.c/.h rewritten: allowed elements and their nesting in
+     table xml_elems, fixed parser stack (XP_MAXDEPTH 4), no heap. Unknown
+     elements are skipped including their content, a close tag after "/>" is
+     tolerated. Errors are reported to the I2C master as
+     "XML <text> @<pos>: <name>". A GUI element is sent when its start tag is
+     complete and at least one attribute has been set.
+     xml_parser_main.c/.h: parser stack, Parser_Item_T and token functions
+     removed, task_handle_xml feeds lexer events to the parser while no IPC
+     message is in progress, executes a reset requested via I2C.
+     test/xml: host tests for lexer, parser, feeder and the example files in
+     XML/XML-Examples (references in test/xml/expected).
+
+020. GUI: exact name comparison in edit receipes
+     gui_editdef.c: FindEditInfoByName and GetReceipeIdxByName compare the
+     whole name (was prefix only, "x" matched "xofs"). Style receipe name
+     "shadowColor" renamed to "shadowcolor" (XML names are lowercase).
+
+021. Core0: I2C interrupt priority, shorter interrupt locks
+     xml_parser_main.c task_init_xml: I2C1 interrupt priority 0x40, above the
+     default 0x80 of all other interrupts, so the I2C interrupt does not wait
+     for other handlers (the Raspi I2C master does not handle long clock
+     stretching). xml_feeder.c output_printf: text is formatted into a local
+     buffer, interrupts are disabled only while it is copied.
+     minitask.c: taskPendbits volatile, TaskNotify and the reset of the
+     pending bit in TaskRunAll with disabled interrupts (notify may come from
+     interrupts of different priority).
+     test/xml: FED_12 one more char fits into the output buffer.
+
+022. Debug output: rest of output stayed in buffer until next newline
+     debug_io.c task_handle_out: the check of the ongoing DMA transfer and
+     setting of the delayed flush flag are done with disabled interrupts.
+     Before, the DMA complete callback could run in between, did not see the
+     flag and nobody started the transfer of the remaining output. Both flags
+     are volatile now. Affects both cores.
+
+023. GUI: no false "No private data" message, heap leak on object creation
+     gui_def.c GUI_new_or_update_label/scale: "No private data" is reported
+     for existing objects only. On creation the list entry does not exist
+     yet, the second call in GUI_create_entry_Core1 sets the private
+     properties. Label, arc, scale, image: the pointer from GUI_Allocate was
+     overwritten by lv_xxx_create (4 bytes lost per object), GUI_Allocate is
+     removed there, the result of lv_xxx_create is checked.
+     Diagnostics Core1: "Received GUI element" shows ms since start,
+     lvgl_task.c reports lv_timer_handler calls longer than 100 ms.
+
+024. Core1: debug input and output starved while LVGL is busy
+     lvgl_task.c task_handle_lvgl1: lv_timer_handler returns 0 if a LVGL
+     timer is overdue (e.g. the memory monitor after a draw of more than
+     300 ms). The LVGL task was notified again after 1 us, the scheduler
+     restarts with the lowest task number, so TASK_COM and TASK_LOG never
+     ran: no response on the console, debug output delayed for seconds.
+     The next call of lv_timer_handler is now at least 5 ms later.
+
+025. GUI: LVGL objects were freed twice on delete
+     gui_def.c GUI_delete_obj: after lv_obj_delete the LVGL object was also
+     freed with my_free (memory of LVGL, wrong allocator, heap corruption on
+     the first delete of a label, arc, scale or image). my_free removed for
+     LVGL objects. Styles are not affected, they are only reset, never
+     deleted (GUI_reset_style).
+
+026. Console: "Start Sysmon" only with LV_USE_SYSMON
+     interpreters.c GUI_Test_Menu case 9: lv_sysmon_create and
+     lv_sysmon_show_memory are only called if LV_USE_SYSMON is enabled in
+     lv_conf.h, otherwise a message is printed. The memory monitor is
+     switched off in lv_conf.h (LV_USE_SYSMON 0, LV_USE_MEM_MONITOR 0).
+
+027. Debug input and output scheduled before LVGL
+     minitask.h: TASK_COM 8, TASK_LOG 9, TASK_LVGL0 10, TASK_LVGL1 11 (was
+     10, 11, 8, 9). The scheduler restarts with the lowest task number after
+     every task, a pending LVGL task ran before the debug output. Output of
+     Core1 was delayed by one or two draws (up to 2.4 s in test 8). Both
+     cores must be rebuilt.
+
+028. Display SPI clock 31.25 MHz
+     Init_Spi.c: spi_init(spi1, 32000 * 1000) instead of 8000 * 1000. With
+     clk_peri = 125 MHz the SPI clock is 125 MHz divided by an even number, the
+     old request gave 7.81 MHz, the new one 31.25 MHz. A full screen (115200 B)
+     takes ~29 ms instead of ~118 ms. Only Core1 uses it (Core0 has USE_LVGL 0,
+     spi_init_all is empty there).

@@ -1,0 +1,47 @@
+001. Invented Changes.txt
+     Used to log all relevant code and configuration changes
+
+002. Expected slave version 1.1
+     global.h: XML_PARSER_VER_MINOR 1, the Pico XML parser is 1.1.0 now.
+
+003. SendParserReset waited microseconds instead of milliseconds
+     packager.c SendParserReset: usleep(IDLESCANWAITMS*1000).
+
+004. OUTSIDE_QUOTES checked the whitespace counter
+     main.c: OUTSIDE_QUOTES uses qm_counter, whitespace outside of quotes is
+     reduced to one char now.
+
+005. Attempt: I2C bus 3 instead of bus 1 (reverted by 006)
+     The I2C controller of /dev/i2c-1 (i2c_arm) does not handle clock
+     stretching of the slave correctly (bit 7 of the next byte corrupted).
+     Attempt: use the BCM2711 i2c3 controller on the same pins GPIO2/3.
+     /boot/firmware/config.txt: "dtparam=i2c_arm=on" commented out, added
+     "dtoverlay=i2c3,pins_2_3,baudrate=100000".
+     Backup: /boot/firmware/config.txt.bak_20261220.
+     global.h: I2C_BUS 3, main.c: I2C_IO_Open(I2C_BUS, ...).
+     i2c_io.c I2C_IO_Open: bus numbers 0..22 allowed (was 0..1).
+     Result: according to sysfs i2c3 is the same bcm2835 controller
+     ("bcm2835 (i2c@7e205600)"), test 4 showed no improvement.
+
+006. Back to bus 1
+     /boot/firmware/config.txt restored from backup by user, reboot.
+     global.h: I2C_BUS 1. i2c_io.c bus check stays 0..22.
+
+007. Wait for slave idle before DP queries and after parser reset (R1, R2)
+     packager.c Get_DP_Info: WaitForSlaveIdle before the query, error if
+     the slave does not get idle.
+     packager.c Get_DPs: WaitForSlaveIdle instead of the fixed wait
+     I2C_QRY_ANSWER_WAITMS.
+     packager.c SendParserReset: WaitForSlaveIdle after the reset, the
+     reset sets BUSY until it is executed.
+
+008. DP answer is checked, one retry, name printed with %.16s (R3)
+     packager.c Get_DPs: the answer must contain at least one datapoint
+     and the ordinal numbers must match the query, otherwise wait for idle
+     and query again (2 attempts). The name is not necessarily null
+     terminated, it is printed with %.16s now.
+
+009. One retry for failed writes (W1)
+     i2c_io.c/.h I2C_IO_WriteRaw returns the number of bytes written (was
+     void). packager.c WritePacket: if the write fails, "write retry" on
+     stderr, wait IDLESCANWAITMS and write once again.

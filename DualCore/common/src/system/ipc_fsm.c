@@ -87,6 +87,16 @@ void FSM_SetResult ( IPC_FmsT *fsm, IPC_FinalResultT result)
   fsm->fsm_result = result;
 }
 
+/*******************************************************************************
+* COP***** 005 *****
+* @brief Returns true, if the FSM has been initialized or started and is not
+*        terminated yet. A zero-initialized (never used) FSM is not busy.
+*******************************************************************************/
+bool FSM_IsBusy ( const IPC_FmsT *fsm )
+{
+  return fsm->fsm_status == SM_STATE_INITIALIZED || fsm->fsm_status == SM_STATE_RUNNING;
+}
+
 /*
  * Task handler for finite state machine
  */

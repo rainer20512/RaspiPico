@@ -1,0 +1,95 @@
+﻿# COM10 log start 2026-12-20T20:49:26.1986403+01:00
+20:49:36.905 Received GUI element of type Screen
+20:49:36.905 Resetting GUI...
+20:49:36.905 Core1: GUI-Reset start ...
+20:49:36.905 Core1: GUI-Reset finished
+20:49:36.905 Core1: Screen Default created
+20:49:37.662 Received GUI element of type Style
+20:49:37.662 Core1: Style Labelstyle created
+20:49:37.980 Received GUI element of type Label
+20:49:37.980 Err: No private data for label
+20:49:37.980 Core1: Label Label01 created
+20:50:02.064 Received GUI element of type Screen
+20:50:02.064 Resetting GUI...
+20:50:02.064 Core1: GUI-Reset start ...
+20:50:02.064 Screen Default deleted
+20:50:02.064 Label Label01 deleted
+20:50:02.064 Style Labelstyle reset
+20:50:02.064 Core1: GUI-Reset finished
+20:50:02.064 Core1: Screen Default created
+20:50:02.570 Received GUI element of type Style
+20:50:02.570 Core1: Style ScaleMajor created
+20:50:09.164 Received GUI element of type Screen
+20:50:09.164 Resetting GUI...
+20:50:09.164 Core1: GUI-Reset start ...
+20:50:09.164 Screen Default deleted
+20:50:09.164 Style Labelstyle reset
+20:50:09.164 Style ScaleMajor reset
+20:50:09.164 Core1: GUI-Reset finished
+20:50:09.164 Core1: Screen Default created
+20:50:10.562 Received GUI element of type Datapoint
+20:50:10.562 N=V3, G=Label03, P=rotate
+20:50:17.234 Received GUI element of type Screen
+20:50:17.234 Resetting GUI...
+20:50:17.234 Core1: GUI-Reset start ...
+20:50:17.234 Screen Default deleted
+20:50:17.234 Style Labelstyle reset
+20:50:17.234 Style ScaleMajor reset
+20:50:17.234 Core1: GUI-Reset finished
+20:50:17.234 Core1: Screen Default created
+20:50:17.741 Received GUI element of type Style
+20:50:17.741 Core1: Style ImgMain created
+20:50:18.250 Received GUI element of type Style
+20:50:18.250 Core1: Style ScaleMajor updated
+20:50:18.631 Received GUI element of type Style
+20:50:18.695 
+20:50:18.695 Core1: Style ScaleMinor created
+20:50:19.076 Received GUI element of type Image
+20:50:19.076 Obj coords=(0,0), (240,240)
+20:50:19.076 Core1: Image Needle created
+20:50:20.472 Received GUI element of type Label
+20:50:20.536 Err: No private data for label
+20:50:20.536 Core1: Label ScLabel created
+20:50:21.615 Received GUI element of type Datapoint
+20:50:21.615 N=V0, G=Scale01, P=curval
+20:50:21.804 Received GUI element of type Datapoint
+20:50:21.804 N=V1, G=ScLabel, P=scaler
+20:50:21.931 Received GUI element of type Datapoint
+20:50:21.931 N=V2, G=ScLabel, P=rotate
+20:50:28.298 Received GUI element of type Screen
+20:50:28.298 Resetting GUI...
+20:50:28.362 Core1: GUI-Reset start ...
+20:50:28.362 Screen Default deleted
+20:50:28.362 Image Needle deleted
+20:50:28.362 Label ScLabel deleted
+20:50:28.362 Style Labelstyle reset
+20:50:28.362 Style ScaleMajor reset
+20:50:28.362 Style ImgMain reset
+20:50:28.362 Style ScaleMinor reset
+20:50:28.362 Core1: GUI-Reset finished
+20:50:28.362 Core1: Screen Default created
+20:50:29.696 Received GUI element of type Style
+20:50:29.760 Core1: Style ScaleMinor updated
+20:50:30.141 Received GUI element of type Image
+20:50:30.141 Obj coords=(0,0), (0,0)
+20:50:30.141 Core1: Image Needle created
+20:50:44.125 Received GUI element of type Screen
+20:50:44.125 Core1: Screen Scr created
+20:50:44.189 Received GUI element of type Style
+20:50:44.253 Core1: Style ScaleMinor updated
+20:50:50.349 Received GUI element of type Screen
+20:50:50.411 Core1: Screen Default updated
+20:50:51.429 Received GUI element of type Style
+20:50:51.429 Core1: Style ArcInd created
+20:50:52.256 Received GUI element of type Style
+20:50:52.256 Core1: Style Labelstyle updated
+20:51:05.351 Received GUI element of type Screen
+20:51:05.351 Core1: Screen Scr updated
+20:51:05.737 Received GUI element of type Label
+20:51:05.737 Err: No private data for label
+20:51:05.737 Core1: Label Label01 created
+20:51:05.800 Received GUI element of type Style
+20:51:05.800 Core1: Style Doof created
+20:51:06.309 Received GUI element of type Screen
+20:51:06.309 Core1: Screen Label01 created
+# COM10 log end 2026-12-20T20:51:41.8879408+01:00

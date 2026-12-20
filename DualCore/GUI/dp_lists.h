@@ -51,9 +51,13 @@ typedef struct DPList_Elem{
  *****************************************************************************/     
 DPList_Elem_T *DP_Setup_ListElem      (char *dpname, char *elemname, char *propname);
 DPList_Elem_T *DP_Find                (DPList_Elem_T *list);
+uint8_t       DP_Count               (DPList_Elem_T *list);
 DPList_Elem_T *DP_Find_ID             (DPList_Elem_T *list, uint8_t id);
 DPList_Elem_T *DP_Append              (DPList_Elem_T **list);
 void          DP_Reset                (DPList_Elem_T **list);
+DPList_Elem_T *DP_find_nth            ( DPList_Elem_T *list, uint32_t position  );
+DPList_Elem_T *DP_next                ( DPList_Elem_T *list);
+
 bool          DP_Update_Core0         (uint8_t id, Variant_T *v);
 bool          DP_Update_Core1         (uint8_t id, Variant_T *v);
 void          Core1_Receive_DP_update (uint8_t *data, uint16_t buflen);

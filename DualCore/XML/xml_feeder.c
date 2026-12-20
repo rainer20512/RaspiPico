@@ -1,7 +1,7 @@
 /**
   ******************************************************************************
   * @file    xml_feeder.c
-  * @author  Rainer 
+  * @author  Rainer
   * @brief   functions to feed input into XML parser
   *          We first collect MASTER_TXSIZE chars in temporary buffer.
   *          When full or <EOF> is received, content will be copied to
@@ -17,8 +17,15 @@
 
 #include "debug/debug_helper.h"
 #include "task/minitask.h"
-#include "xml_parser_funcs.h"
+//COP***** 017 *****
+#include "hardware/sync.h"
+#include "hardware/timer.h"
+#include "parser_specs.h"
+#include "xml_parser_main.h"
 #include "xml_feeder.h"
+#include "../../GUI/dp_lists.h"
+//COP***** 013 *****
+#include "system/ipc_msg.h"
 
 
 //const char test[]     = "01234567891023456789";
@@ -29,7 +36,7 @@ typedef struct{
    uint8_t inflags;                     /* flag bytes */
    uint8_t inbytes[MASTER_TXSIZE];          /* raw transfer data */
 } I2C_In_WrapperT;
- 
+
 typedef struct{
    uint8_t outlen;                      /* total size of packet, length and flags byte excluded! */
    uint8_t outflags;                    /* flag bytes */
@@ -41,93 +48,230 @@ static I2C_Out_WrapperT i2c_out;        /* buffer for outgoing i2c data    */
 static uint8_t *inbuf_raw               /* pointer to i2c_in raw data      */
               =(uint8_t *)&i2c_in;
 
+/* COP***** 017 *****
+ * Input: iptr counts all received bytes of the actual packet, bytes beyond
+ * sizeof(i2c_in) are counted but not stored. in_bad marks a packet with an
+ * invalid length byte, it is skipped until the end of the I2C transaction.
+ */
 static uint32_t iptr=0;
-static uint8_t  oi2c=0;                 /* output ptr for i2c routines      */
-static uint8_t orawlen;                 /* raw i2c output length            */
-static uint8_t optr;                    /* write offset in i2c_out.outbytes */ 
+static bool     in_bad;
+static uint16_t in_errors;              /* number of incomplete or bad packets */
 
+/*
+ * Output: the master reads length byte, flag byte and data bytes, one byte
+ * per I2C_SLAVE_REQUEST. out_idx is the index of the next byte to send
+ * (0=length, 1=flags, 2..=data), out_sendlen the length sent in byte 0.
+ * optr is the number of bytes in i2c_out.outbytes, text is appended there by
+ * output_xxx in task context, while the I2C interrupt sends and removes it.
+ */
+static uint8_t  optr;                   /* write offset in i2c_out.outbytes */
+static uint8_t  out_idx;                /* index of next byte to send       */
+static uint8_t  out_sendlen;            /* length announced in byte 0       */
+static bool     out_reading;            /* master read in progress          */
+static bool     out_binary;             /* outbytes holds a binary answer   */
+static uint8_t  out_lost;               /* number of text chars lost        */
 
-typedef void ( *SendFunc )(i2c_inst_t*);
-SendFunc Sendf = NULL;                  /* Pointer for extended i2c send    */
-                                        /* ie slave write interrupt         */
+volatile bool xml_reset_req = false;
+/*** EOC ***/
 
 #define TERMINATION_CHAR  0x04          /* special character that terminates XML input */
 
 /* Some handy macros for inbuf (receive) control */
 /* ( ie we (slave) receive data from i2c master  */
-#define INBUF_INIT()      iptr=0
-#define INBUF_FULL()	  (iptr >= MASTER_TXSIZE + WRAPPER_EXCESS_BYTES)
-#define INBUF_COMPLETE()  (iptr == i2c_in.inlen + WRAPPER_EXCESS_BYTES) 
+//COP***** 017 *****
+#define INBUF_INIT()      do { iptr=0; in_bad=false; } while (0)
+#define INBUF_COMPLETE()  (iptr == i2c_in.inlen + WRAPPER_EXCESS_BYTES)
 #define INBUF_EMPTY()	  (iptr == 0)
 
 /* Some handy macros for outbuf control */
 /* ( ie data to be sent when we (slave) get a read request from i2c master  */
-#define OUTBUF_INIT()     optr=oi2c=orawlen=0;Sendf=NULL;
+//COP***** 017 *****
+#define OUTBUF_INIT()     do { optr=out_idx=out_sendlen=0; out_reading=out_binary=false; } while (0)
 #define OUTBUF_FULL()	  (optr >= SLAVE_TXSIZE)
 #define OUTBUF_EMPTY()	  (optr == 0)
 #define OUTBUF_FREE()     (SLAVE_TXSIZE-optr)
 
-/******************************************************************************
- * @brief master is requesting slave status: Assemble it and prepare for
- *        i2c slave read 
- * @note  executed in interrupt context
- *****************************************************************************/
+/*******************************************************************************
+* COP***** 017 *****
+* @brief master is requesting slave status: Assemble it and prepare for
+*        i2c slave read
+* @note  executed in interrupt context
+*        busy as long as there is unparsed input, an IPC message is in progress
+*        or a parser reset is pending
+*******************************************************************************/
 void send_slave_flags(void)
 {
     i2c_out.outlen = i2c_out.outflags = 0;
-    if ( CircBuff_PeekToken(&in) ) i2c_out.outflags |= I2C_SLAVEFLAG_BUSY;
+    if ( xml_reset_req || IPC_Busy() || !CBUF_EMPTY(in) ) i2c_out.outflags |= I2C_SLAVEFLAG_BUSY;
     if ( !OUTBUF_EMPTY() )         i2c_out.outflags |= I2C_SLAVEFLAG_HASDATA;
+    out_idx = 0;
 }
 
-/******************************************************************************
- * @brief master is requesting slave status: Assemble it and prepare for
- *        i2c slave read 
- * @note  executed in interrupt context
- *****************************************************************************/
+/*******************************************************************************
+* COP***** 017 *****
+* @brief prepare output buffer for a binary answer
+* @note  executed in interrupt context
+*        pending text is overwritten, the number of lost chars is reported
+*        with the next text output
+*******************************************************************************/
+static void outbuf_binary(uint8_t len)
+{
+    if ( !out_binary && optr > 0 ) {
+        out_lost = ( out_lost + optr > 255 ? 255 : out_lost + optr );
+    }
+    OUTBUF_INIT();
+    optr             = len;
+    out_binary       = true;
+    i2c_out.outflags = I2C_SLAVEFLAG_HASDATA;
+}
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief master is requesting Version info
+*        send it as binary
+* @note  executed in interrupt context
+*******************************************************************************/
+void send_Version_info(void)
+{
+    uint16_t ver = XML_PARSER_VERSION_BIN;
+    outbuf_binary(sizeof(ver));
+    memcpy(i2c_out.outbytes, &ver, sizeof(ver));
+
+    #if DEBUG_PARSER > 0
+        DEBUG_PRINTF("Sending Version bin %d\n", ver);
+    #endif
+
+}
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief master is requesting slave status: Assemble it and prepare for
+*        i2c slave read
+* @note  executed in interrupt context
+*        datapoint list of Core1 may not be available yet (REF_Dp_list NULL)
+*******************************************************************************/
 void send_DP_info(void)
 {
-    i2c_out.outlen = i2c_out.outflags = 0;
-    if ( CircBuff_PeekToken(&in) ) i2c_out.outflags |= I2C_SLAVEFLAG_BUSY;
-    if ( !OUTBUF_EMPTY() )         i2c_out.outflags |= I2C_SLAVEFLAG_HASDATA;
+    outbuf_binary(sizeof(I2C_DPinfo_Answer_T));
+    I2C_DPinfo_Answer_T *ptr  = (I2C_DPinfo_Answer_T *)&i2c_out.outbytes;
+    ptr->num_dp_per_transfer  = DP_PER_XML_XFER;
+    ptr->num_dp_total         = ( REF_Dp_list ? DP_Count(GUI_DP_LIST) : 0 );
+    ptr->txbuf_size           = sizeof(I2C_DP_Transfer_T);
+    #if DEBUG_PARSER > 0
+        DEBUG_PRINTF("Confirming %d data points\n", ptr->num_dp_total);
+    #endif
+
 }
 
+/*******************************************************************************
+* COP***** 017 *****
+* @brief master is requesting slave status: Assemble it and prepare for
+*        i2c slave read
+* @note  executed in interrupt context
+*        count is limited to DP_PER_XML_XFER, so the answer always fits into
+*        i2c_out.outbytes
+*******************************************************************************/
+void send_DPs(void)
+{
+    uint16_t outsize = 0;
+    I2C_DP_Query_T qry = { 0, 0 };
+    /* Get query data, a too short query returns no datapoints */
+    if ( i2c_in.inlen >= sizeof(qry) ) memcpy(&qry, i2c_in.inbytes, sizeof(qry));
+    if ( qry.count > DP_PER_XML_XFER ) qry.count = DP_PER_XML_XFER;
+    uint32_t act  = qry.num_first_dp;
+    uint32_t last = act + qry.count;
+    #if DEBUG_PARSER > 0
+        DEBUG_PRINTF("data points %d..%d being queried, ", act, last-1 );
+    #endif
 
-/******************************************************************************
- * @brief Got i2c dat with raw data in it. copy to circular input buffer
- *        and notify parser
- * @note  executed in interrupt context
- *****************************************************************************/
+    /* first reset outbuf to empty in order to get a defined state */
+    outbuf_binary(0);
+    I2C_DP_Transfer_T *ptr  = (I2C_DP_Transfer_T *)&i2c_out.outbytes;
+    DPList_Elem_T *list = ( REF_Dp_list ? DP_find_nth(GUI_DP_LIST, act+1 ) : NULL );
+
+    while ( list && act < last ) {
+        ptr->ordinal_num  = act;
+        ptr->DP_Id        = list->dtID;
+        strncpy(ptr->DP_name, list->dpname, ID_MAXNAMELEN-1);
+        ptr->DP_name[ID_MAXNAMELEN-1] = '\0';
+        ptr->DP_datatype  = list->datatype;
+        list              = DP_next(list);
+        ptr++; act++;
+        outsize           += sizeof(I2C_DP_Transfer_T);
+    }
+
+    optr=outsize;
+
+    #if DEBUG_PARSER > 0
+        DEBUG_PRINTF("total size %d\n", outsize);
+    #endif
+
+}
+/*** EOC ***/
+
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief Got i2c dat with raw data in it. copy to circular input buffer
+*        and notify parser
+* @note  executed in interrupt context
+*        input is dropped while a parser reset is pending
+*******************************************************************************/
 void inbuf_flush(void)
 {
-    if ( INBUF_EMPTY() ) return;
+    if ( xml_reset_req || i2c_in.inlen == 0 ) return;
     uint32_t written = CircBuff_PutStr(&in, i2c_in.inbytes, i2c_in.inlen);
     if ( written < i2c_in.inlen ) {
-      DEBUG_PRINTF("Parser input overrun, %d chars lost\n", iptr-written);
-     output_printf("Parser input overrun, %d chars lost\n", iptr-written);
+      DEBUG_PRINTF("Parser input overrun, %d chars lost\n", i2c_in.inlen-written);
+      output_printf("Parser input overrun, %d chars lost\n", i2c_in.inlen-written);
     } else {
-      #if DEBUG_PARSER > 1 
+      #if DEBUG_PARSER > 1
           DEBUG_PRINTF("Parser input: wrote %d\n", written);
       #endif
     }
     TaskNotify(TASK_XML);
 }
+/*** EOC ***/
 
-/******************************************************************************
- * @brief Input sequence is complete, handle it by examinating flag bits
- * @note  executed in interrupt context
- *****************************************************************************/
+
+static void dump_inbuf(void)
+{
+    #if DEBUG_PARSER > 0
+        DEBUG_PRINTF("InCmd=(0x%02x) Data=",i2c_in.inflags);
+        for ( int i=0; i < i2c_in.inlen; i++ )
+          DEBUG_PRINTF(" %02x", i2c_in.inbytes[i]);
+        DEBUG_PUTC('\n');
+    #endif
+}
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief Input sequence is complete, handle it by examinating flag bits
+* @note  executed in interrupt context
+*        a parser reset uses malloc/free and must not be executed in interrupt
+*        context, it is requested from task_handle_xml instead
+*******************************************************************************/
 void handle_inbuf(void)
 {
-    // DEBUG_PRINTF("HI=x%02x",i2c_in.inflags);
     switch ( i2c_in.inflags ) {
-      case I2C_CMD_PARSER_RESET: 
-        xml_parser_init();
+      case I2C_CMD_PARSER_RESET:
+        xml_reset_req = true;
+        TaskNotify(TASK_XML);
         break;
+      /*** EOC ***/
       case I2C_CMD_QRY_STATUS:
         send_slave_flags();
         break;
+      case I2C_CMD_QRY_VERSION:
+        send_Version_info();
+        break;
       case I2C_CMD_QRY_DPINFO:
+        // dump_inbuf();
         send_DP_info();
+        break;
+      case I2C_CMD_GET_DP:
+        // dump_inbuf();
+        send_DPs();
         break;
       case I2C_CMD_RAW_DATA:
         inbuf_flush();
@@ -135,178 +279,264 @@ void handle_inbuf(void)
       default:
           DEBUG_PRINTF("handle_inbuf: unknown packet type 0x%02x\n", i2c_in.inflags);
     } /* switch */
+
     INBUF_INIT();
 }
 
-/******************************************************************************
- * @brief Got one i2c input character, store it and check for sequence complete
- * @note  executed in interrupt context
- *****************************************************************************/
+/*******************************************************************************
+* COP***** 017 *****
+* @brief number of incomplete or bad packets since start ( for diagnostics )
+*******************************************************************************/
+uint16_t i2c_feeder_errors(void)
+{
+    return in_errors;
+}
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief Got one i2c input character, store it and check for sequence complete
+* @note  executed in interrupt context
+*        a packet with a length byte > MASTER_TXSIZE is skipped until the end of
+*        the I2C transaction. In raw data, the termination char ends the packet,
+*        it is not passed to the parser.
+*******************************************************************************/
 void inbuf_put(char c)
 {
-    /* caller must ensure, there is space left in sendbuf */
-    inbuf_raw[iptr++] = c;
-    if ( INBUF_COMPLETE() || INBUF_FULL() ) handle_inbuf();
-    if ( c == TERMINATION_CHAR )            handle_inbuf();
-}
+    if ( iptr < sizeof(i2c_in) ) inbuf_raw[iptr] = c;
+    iptr++;
+    if ( iptr == 1 && i2c_in.inlen > MASTER_TXSIZE ) in_bad = true;
+    if ( in_bad ) return;
 
-/******************************************************************************
- * @brief Send al bytes that are stored in raw bytes vector of i2c_out
- *        length of this vector has been stored before in "i2c_out.outlen"
- *        this is due to the fact, that i2c master always reads two bytes
- *        first and internal i2c send fifo will be invalidated between
- *        two master reads.
- *        ie don't fill i2c fifo befor master started reading
- * @note  executed in interrupt context
- *****************************************************************************/
-void i2c_sendlong(i2c_inst_t *i2c)
-{
-    size_t maxout;          /* actual i2c buffer free space */
-    uint8_t actsize;        /* number of write bytes pending to transfer */
-    uint8_t cursize;       /* size of actual i2c transfer */
-    char c;
-
-    /* 
-     * when we start, determine total transfer len initially 
-     * and store to orawlen
-     */
-    if ( orawlen == 0 ) {
-        orawlen = i2c_out.outlen;
-        #if DEBUG_PARSER > 1
-          DEBUG_PRINTF("Prepared %d bytes to send\n",orawlen);
-        #endif
-   }
-
-    /* oi2c is the counter for number of bytes xferred so far */
-    /* actsize is the number of bytes _not_ xferred so far    */
-    actsize = orawlen - oi2c;
-
-    /* 
-     * in the following while loop we fill the RP2040 i2c send 
-     * fifo to the maximum and do an active wait until all 
-     * bytes are send / in fifo
-     */
-    while ( actsize ) {
-        maxout  = i2c_get_write_available (i2c); 
-        cursize = MIN(maxout, actsize);
-        for ( uint32_t i = 0; i < cursize ; i++ ) {
-            c = i2c_out.outbytes[oi2c++];
-            i2c_write_byte_raw(i2c, c);
-            #if DEBUG_PARSER > 1
-                DEBUG_PUTC('D');print_hexXX(c);
-            #endif
-        }
-        actsize-=cursize;
+    if ( iptr > WRAPPER_EXCESS_BYTES && i2c_in.inflags == I2C_CMD_RAW_DATA && c == TERMINATION_CHAR ) {
+        i2c_in.inlen = iptr - WRAPPER_EXCESS_BYTES - 1;
+        handle_inbuf();
+    } else if ( iptr > 1 && INBUF_COMPLETE() ) {
+        handle_inbuf();
     }
-    OUTBUF_INIT();   
 }
 
-
-
-/******************************************************************************
- * @brief Send first two bytes of sendbuffer, ie length and status byte
- *        if length byte > 0, send routine is rerouted to "i2c_sendlong"
- *        this is due to the fact, that i2c master always reads two bytes
- *        first and internal i2c send fifo will be invalidated between
- *        two master reads.
- *        ie don't fill i2c fifo befor master started reading
- *        this routine expects at least two bytes storage capacity in
- *        i2c write fifo
- * @note  executed in interrupt context
- *****************************************************************************/
-void i2c_sendbasic(i2c_inst_t *i2c)
+/*******************************************************************************
+* COP***** 017 *****
+* @brief Byte with index out_idx of the output: length, flags, data, then 0xff
+*        The length of the data is fixed when the length byte is sent.
+*******************************************************************************/
+static uint8_t out_byte(void)
 {
-    if ( Sendf ) { Sendf( i2c); return; }
-
-    /* 
-     * The actual length of additional bytes in output buffer is stored in optr.
-     * So store optr now into length byte ( length and flag bytes do not count
-     * in length byte. We expect write fifo th be able to store two bytes minimum
-     * and so we write both bytes in one call
-     */
-
-    i2c_out.outlen = optr;
-    i2c_write_byte_raw(i2c, i2c_out.outlen);
-    i2c_write_byte_raw(i2c, i2c_out.outflags);
-  
-    /* 
-     * If there are additional bytes to send, reroute send routine to
-     * "i2c_sendlong", wherein the rest of data is sent via i2c
-     */
-    if (  i2c_out.outlen > 0 ) {
-        Sendf = i2c_sendlong;
-        #if DEBUG_PARSER > 1
-          DEBUG_PRINTF("Prepared 2+%d bytes to send\n",i2c_out.outlen);
-        #endif
+    uint8_t c;
+    if ( out_idx == 0 ) {
+        out_sendlen = optr;
+        c = i2c_out.outlen = out_sendlen;
+    } else if ( out_idx == 1 ) {
+        /* text may have been added since the status query */
+        c = i2c_out.outflags;
+        if ( !out_binary ) c = ( c & ~I2C_SLAVEFLAG_HASDATA ) | ( out_sendlen ? I2C_SLAVEFLAG_HASDATA : 0 );
+    } else if ( out_idx - WRAPPER_EXCESS_BYTES < out_sendlen ) {
+        c = i2c_out.outbytes[out_idx - WRAPPER_EXCESS_BYTES];
     } else {
-        #if DEBUG_PARSER > 1
-          DEBUG_PRINTF("Prepared 2 bytes to send\n");
-        #endif
-      OUTBUF_INIT();   
+        c = 0xff;
+    }
+    if ( out_idx < 255 ) out_idx++;
+    #if DEBUG_PARSER > 2
+        DEBUG_PUTC('D');print_hexXX(c);
+    #endif
+    return c;
+}
+
+/* max. time without progress while filling the TX FIFO */
+#define I2C_TXFILL_TIMEOUT_US   2000
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief Master reads ( TX FIFO is empty ):
+*        - length and flags: both bytes are written at once, the master reads
+*          them in one transfer
+*        - data: all bytes are written without gaps. The TX FIFO is refilled
+*          as soon as there is space. The I2C master of the Raspi does not
+*          handle clock stretching correctly ( bit 7 of the next byte is
+*          corrupted ), so the clock must not be stretched within the data.
+*        The fill loop ends at STOP, abort or after I2C_TXFILL_TIMEOUT_US
+*        without progress, so an aborted read does not block the interrupt.
+* @note  executed in interrupt context
+*******************************************************************************/
+static void i2c_sendbytes(i2c_inst_t *i2c)
+{
+    out_reading = true;
+    if ( out_idx < WRAPPER_EXCESS_BYTES ) {
+        while ( out_idx < WRAPPER_EXCESS_BYTES && i2c_get_write_available(i2c) )
+            i2c_write_byte_raw(i2c, out_byte());
+        return;
+    }
+
+    uint32_t end = out_sendlen + WRAPPER_EXCESS_BYTES;
+    if ( out_idx >= end ) {
+        /* master reads more than announced */
+        i2c_write_byte_raw(i2c, out_byte());
+        return;
+    }
+
+    i2c_hw_t *hw = i2c_get_hw(i2c);
+    uint32_t t0  = time_us_32();
+    while ( out_idx < end ) {
+        if ( i2c_get_write_available(i2c) ) {
+            i2c_write_byte_raw(i2c, out_byte());
+            t0 = time_us_32();
+        } else if ( hw->raw_intr_stat & ( I2C_IC_RAW_INTR_STAT_STOP_DET_BITS | I2C_IC_RAW_INTR_STAT_TX_ABRT_BITS ) ) {
+            break;
+        } else if ( time_us_32() - t0 > I2C_TXFILL_TIMEOUT_US ) {
+            break;
+        }
     }
 }
 
+/*******************************************************************************
+* COP***** 017 *****
+* @brief master read is finished
+*        bytes still in the TX FIFO have not been sent, the controller drops
+*        them at the next read.
+*        - all data read: remove the sent data from the output buffer
+*        - only length and flags read: next read continues with the data
+*        - data read partially: next read starts again with length byte
+* @note  executed in interrupt context
+*******************************************************************************/
+static void i2c_sendfinish(i2c_inst_t *i2c)
+{
+    uint32_t unsent = i2c_get_hw(i2c)->txflr;
+    out_idx     = ( out_idx > unsent ? out_idx - unsent : 0 );
+    out_reading = false;
+    if ( out_idx >= out_sendlen + WRAPPER_EXCESS_BYTES ) {
+        if ( optr > out_sendlen ) {
+            memmove(i2c_out.outbytes, i2c_out.outbytes+out_sendlen, optr-out_sendlen);
+            optr -= out_sendlen;
+        } else {
+            optr = 0;
+        }
+        if ( out_binary ) { optr = 0; out_binary = false; }
+        out_idx = out_sendlen = 0;
+    } else if ( out_idx == WRAPPER_EXCESS_BYTES && out_sendlen > 0 ) {
+        /* keep out_idx */
+    } else {
+        out_idx = 0;
+    }
+}
 
-/******************************************************************************
- * @brief callback for IC2 transactions, will be executed in interrupt context, 
- * so keep it smart
- *****************************************************************************/
+/*******************************************************************************
+* COP***** 017 *****
+* @brief callback for IC2 transactions, will be executed in interrupt context,
+* so keep it smart
+* @note  a packet must be written in one I2C transaction, an incomplete packet
+*        is discarded at the end of the transaction.
+*        The SDK signals FINISH before RECEIVE, if STOP and received bytes are
+*        pending in the same interrupt. So the RX FIFO is read completely
+*        before the end of the transaction is evaluated.
+*******************************************************************************/
 void i2c_slave_handler(i2c_inst_t *i2c, i2c_slave_event_t event) {
     switch (event) {
     case I2C_SLAVE_RECEIVE: // master has written some data
         // DEBUG_PUTC('R');DEBUG_PUTC('.');
-        inbuf_put(i2c_read_byte_raw(i2c));
+        while ( i2c_get_read_available(i2c) ) inbuf_put(i2c_read_byte_raw(i2c));
         break;
     case I2C_SLAVE_REQUEST: // master is requesting data
         // DEBUG_PUTC('W');DEBUG_PUTC('.');
-        i2c_sendbasic(i2c);
+        i2c_sendbytes(i2c);
         break;
     case I2C_SLAVE_FINISH: // master has signalled Stop / Restart
         // DEBUG_PUTC('F');DEBUG_PUTC('.');
+        while ( i2c_get_read_available(i2c) ) inbuf_put(i2c_read_byte_raw(i2c));
+        if ( out_reading ) i2c_sendfinish(i2c);
+        if ( !INBUF_EMPTY() ) {
+            /* no debug output here: printing in interrupt context delays the */
+            /* I2C interrupt and causes more errors                           */
+            in_errors++;
+            INBUF_INIT();
+        }
         break;
     default:
         break;
     }
 }
+/*** EOC ***/
 
-/******************************************************************************
- * Init I2C interface: 
- *  - reset read interface to <empty>
- *  - reset circular transfer buffer to XML parser to empty
- *  - reset write interface to <empty>
- * Will be called by "xml_parser_init"
- *****************************************************************************/
+/*******************************************************************************
+* Init I2C interface:
+*  - reset read interface to <empty>
+*  - reset circular transfer buffer to XML parser to empty
+*  - reset write interface to <empty>
+* Will be called by "xml_parser_init"
+*******************************************************************************/
 void i2c_feeder_init()
 {
   INBUF_INIT();
   CircBuff_SetEmpty(&in);
   OUTBUF_INIT();
+  //COP***** 017 *****
+  out_lost = 0;
 }
-#if !(FAKEOUTPUT > 0)
-/******************************************************************************
- * @brief put one char to i2c output buffer 
- * @param c - char to write
- * @note  no effect, if output buffer is full
- *****************************************************************************/
-void output_putch(char c)
+#if USE_I2C_OUTPUT > 0
+/*******************************************************************************
+* COP***** 017 *****
+* @brief prepare text output: report lost text chars first
+* @note  called with interrupts disabled
+* @retval false, if no text can be written ( binary answer pending )
+*******************************************************************************/
+static bool output_begin(void)
 {
-  if ( OUTBUF_FULL() ) return;
-  i2c_out.outbytes[optr++]=c;
+  if ( out_binary ) return false;
+  if ( out_lost > 0 && OUTBUF_EMPTY() ) {
+      optr = snprintf((char *)i2c_out.outbytes, SLAVE_TXSIZE, "(+%u lost) ", out_lost);
+      out_lost = 0;
+  }
+  return true;
 }
 
-/******************************************************************************
- * @brief put a string with specified length to output buffer
- * @param str  - character vector
- * @param len  - length of this vector
- * @note  if not all characters will fit into output buffer, partial string
- *        only is copied.
- *****************************************************************************/
+/*******************************************************************************
+* COP***** 017 *****
+* @brief count text chars, that did not fit into output buffer
+*******************************************************************************/
+static void output_lost(uint32_t num)
+{
+  out_lost = ( out_lost + num > 255 ? 255 : out_lost + num );
+}
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief put one char to i2c output buffer
+* @param c - char to write
+* @note  no effect, if output buffer is full
+*        I2C interrupt is disabled while the output buffer is changed
+*******************************************************************************/
+void output_putch(char c)
+{
+  uint32_t irqstate = save_and_disable_interrupts();
+  if ( !output_begin() || OUTBUF_FULL() )
+      output_lost(1);
+  else
+      i2c_out.outbytes[optr++]=c;
+  restore_interrupts(irqstate);
+}
+
+/*******************************************************************************
+* COP***** 017 *****
+* @brief put a string with specified length to output buffer
+* @param str  - character vector
+* @param len  - length of this vector
+* @note  if not all characters will fit into output buffer, partial string
+*        only is copied.
+*        I2C interrupt is disabled while the output buffer is changed
+*******************************************************************************/
 void output_putsl( const char *in, uint8_t len )
 {
-  uint8_t maxlen = ( len > OUTBUF_FREE() ? OUTBUF_FREE() : len );
-  memmove(i2c_out.outbytes+optr, in, maxlen);
-  optr +=maxlen;
+  uint32_t irqstate = save_and_disable_interrupts();
+  if ( !output_begin() ) {
+      output_lost(len);
+  } else {
+      uint8_t maxlen = ( len > OUTBUF_FREE() ? OUTBUF_FREE() : len );
+      memmove(i2c_out.outbytes+optr, in, maxlen);
+      optr +=maxlen;
+      output_lost(len-maxlen);
+  }
+  restore_interrupts(irqstate);
 }
+/*** EOC ***/
 
 /******************************************************************************
  * @brief put a NULL terminated stringto output buffer
@@ -319,37 +549,49 @@ void output_puts(const char *in)
   output_putsl(in, strlen(in) );
 }
 
-/******************************************************************************
- * @brief pprintf function to write to output buffer
- * @param standard printf arguments
- * @note  if not all characters will fit into output buffer, partial printf
- *        result only is copied.
- *****************************************************************************/
+/*******************************************************************************
+* COP***** 017 *****
+* @brief pprintf function to write to output buffer
+* @param standard printf arguments
+* @note  if not all characters will fit into output buffer, partial printf
+*        result only is copied.
+* COP***** 021 *****
+*        The text is formatted into a local buffer first, interrupts are
+*        disabled only while it is copied to the output buffer ( vsnprintf
+*        would delay the I2C interrupt ).
+*******************************************************************************/
 int output_printf(const char *format, ...)
 {
-  /* Get available buffer size and current buffer write position */
-  uint8_t maxlen = OUTBUF_FREE();
-  uint8_t *wrpos = i2c_out.outbytes+optr;
-
-  /* write to output buffer */
+  char buf[SLAVE_TXSIZE+1];
   va_list args;
   va_start (args, format);
-  int16_t written = vsnprintf(wrpos,maxlen, format,args );
+  int written = vsnprintf(buf, sizeof(buf), format, args );
   va_end (args);
+  if ( written <= 0 ) return written;
 
-  if ( written > 0 ) {
-      /* number of written bytes does count chars that _should_   */
-      /* have been written, if maxlen was sufficiently large, not */
-      /* the number actually written                              */
-      if ( written > maxlen ) written=maxlen;
-      optr+=written;
+  /* number of written bytes does count chars that _should_ have been */
+  /* written, if buf was sufficiently large, not the number actually  */
+  /* written                                                          */
+  uint32_t len = ( (uint32_t)written < sizeof(buf) ? (uint32_t)written : sizeof(buf)-1 );
+
+  uint32_t irqstate = save_and_disable_interrupts();
+  if ( output_begin() ) {
+      uint32_t maxlen = OUTBUF_FREE();
+      if ( len > maxlen ) len = maxlen;
+      memcpy(i2c_out.outbytes+optr, buf, len);
+      optr += len;
+      output_lost((uint32_t)written - len);
+  } else {
+      output_lost((uint32_t)written);
   }
-
+  restore_interrupts(irqstate);
   return written;
 }
+/*** EOC ***/
 #endif
 
   /**
   * @}
   */
+
 

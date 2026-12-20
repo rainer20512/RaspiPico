@@ -937,14 +937,24 @@ static lv_obj_t * obj=NULL;
             CMD_get_one_word( &word, &wordlen );
             temp = CMD_to_number ( word, wordlen );
             V_Set_U32(&v, temp);
-            r = DP_Update_Core1(r, &v );
+            #if  RP2040_M0_0
+              r = DP_Update_Core0(r, &v );
+            #elif  RP2040_M0_1 
+              r = DP_Update_Core1(r, &v );
+            #endif
             printf("DP update %s\n", r ?  "ok" : "failed");
             break;
     	case 9:
-            /* Create generic monitor */
-            lv_obj_t * sysmon = lv_sysmon_create(lv_display_get_default());
-            /* Create memory monitor */
-            lv_sysmon_show_memory(NULL);
+            /* COP***** 026 ***** sysmon functions exist only with LV_USE_SYSMON */
+            #if LV_USE_SYSMON
+                /* Create generic monitor */
+                lv_obj_t * sysmon = lv_sysmon_create(lv_display_get_default());
+                /* Create memory monitor */
+                lv_sysmon_show_memory(NULL);
+            #else
+                //COP***** 026 *****
+                printf("Sysmon disabled (LV_USE_SYSMON 0 in lv_conf.h)\n");
+            #endif
             break;
 #if USE_LVGL > 0
     	case 90:

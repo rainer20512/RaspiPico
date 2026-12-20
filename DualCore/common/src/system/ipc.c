@@ -54,34 +54,50 @@ IPC_ResultCB onAck;
     /* 
      * is defined in Core1 memory map file (RP2040_M1_1_MemoryMap.xml) and must
      * match the flash start value for core 1
+     * may be overridden from outside, e.g. by host tests (test/ipc)
      */
-    #define CORE1_VECTORTABLE   0x10100000
+    #ifndef CORE1_VECTORTABLE
+      #define CORE1_VECTORTABLE   0x10100000
+    #endif
 
 
     /* Forward decls ---------------------------------------------------------------*/
     void core0_sio_irq_handler(void);
+    //COP***** 003 *****
+    static void core0_handle_fifo(IPC_PacketT pkt);
+    #if defined(CORE1_SIM)
+      //COP***** 015 *****
+      static void core1_handle_fifo(IPC_PacketT pkt);
+    #endif
 
-    /*********************************************************************************
-     * @brief  Reset and start Core1
-     * @param  launch: > 0: Start Core1 after reset
-     *                 = 0: reset only
-     ********************************************************************************/
+    /***************************************************************************
+    * @brief  Reset and start Core1
+    * @param  launch: > 0: Start Core1 after reset
+    *                 = 0: reset only
+    ***************************************************************************/
     void IPC_Start_Core1(uint32_t launch)
     {
       uint32_t * c1vectors = (uint32_t *)CORE1_VECTORTABLE;
       /* First word is stack, second word is Reset_Vector */   
-      uint32_t sp = c1vectors[0];
+      /* COP***** 004 *****
+       * sp is passed by value to the bootrom (it becomes Core1's MSP), so keep it as pointer type
+       */
+      uint32_t *sp = (uint32_t *)c1vectors[0];
       IPC_entryfn startfn = (IPC_entryfn)c1vectors[1];
 
       /* Bring core 1 to an well defined state */
       multicore_reset_core1();
 
       if ( launch > 0 ) {
-          printf("Core1 Start = 0x%08x, SP=0x%08x\n", startfn,sp);
+          printf("Core1 Start = 0x%08x, SP=0x%08x\n", (uint32_t)startfn, (uint32_t)sp);
           /* Setup Boot info */
           Core0_Setup_Core1_BootInfo();
           /* And start */
-          multicore_launch_core1_raw (startfn, &sp, *c1vectors);
+          /* COP***** 004 *****
+           * Bootrom handshake sends vector_table, sp, entry via FIFO and then sets
+           * VTOR=vector_table, MSP=sp on Core1. Pass the values, not their addresses 
+           */
+          multicore_launch_core1_raw (startfn, sp, (uint32_t)c1vectors);
           printf("Core1 Started...\n");
       } else {
           printf("Core1 Reset...\n");
@@ -104,36 +120,51 @@ IPC_ResultCB onAck;
         #endif
 
     }
-    /*********************************************************************************
-     * @brief  bClaim = true:  Claim mutex for core 0, must be changed for Core1!
-     *         bClaim = false: Release mutex
-     ********************************************************************************/
+    /***************************************************************************
+    * @brief  bClaim = true:  Claim mutex for core 0, must be changed for Core1!
+    *         bClaim = false: Release mutex
+    ***************************************************************************/
     bool IPC_Core0_ClaimMutexNoWait (bool bClaim)
     {   
         bool ret=true;
         if ( bClaim ) {
-          bool ret = mutex_try_enter(&m0to1, NULL);
-          if ( !ret ) DEBUG_PRINTF("Core0 IPC-Mutex could not be claimed");
+          ret = mutex_try_enter(&m0to1, NULL);
+          if ( !ret ) DEBUG_PRINTF("Core0 IPC-Mutex could not be claimed\n");
         } else {
           mutex_exit(&m0to1);
         }
         return ret;
     }
 
-    /*********************************************************************************
-     * @brief  handle a received fifo message on core 0
-     ********************************************************************************/
-    void core0_handle_fifo(void)
+    /***************************************************************************
+    * COP***** 007 *****
+    * @brief  Skip the current send ID after a message finally timed out.
+    *         A late ACK for that message then no longer matches the ID of the
+    *         next message and is rejected as "wrong Ack".
+    ***************************************************************************/
+    void IPC_Core0_AbandonSendID (void)
+    {
+        SEND_msg0to1 += 1;
+    }
+
+    /***************************************************************************
+    * COP***** 003 *****
+    * @brief  handle a received fifo message on core 0
+    * The packet is passed by value: ACKs are evaluated completely here and
+    * never touch RECV_msg1to0. Only requests are stored there, so an ACK
+    * arriving before task_handle_ipc0 has run cannot overwrite a pending request.
+    ***************************************************************************/
+    static void core0_handle_fifo(IPC_PacketT pkt)
     {
         uint16_t ack;
         bool bAck;
         #if DEBUG_IPC > 0 
-            DEBUG_PRINTF("Core0 FIFO Recv: 0x%08x\n", RECV_msg1to0.raw);
+            DEBUG_PRINTF("Core0 FIFO Recv: 0x%08x\n", pkt.raw);
         #endif
         /* first check, whether it's an ACK message */
-        if ( RECV_msg1to0.cooked.flags & MSG_FLAG_ACK ) {
+        if ( pkt.cooked.flags & MSG_FLAG_ACK ) {
           /* ACK msg: check ID and inc Send0ID */
-          ack = RECV_msg1to0.cooked.SendID;
+          ack = pkt.cooked.SendID;
           #if DEBUG_IPC > 0 
               DEBUG_PRINTF("Core0 FIFO Recv Ack: %d\n", ack );
           #endif
@@ -141,33 +172,34 @@ IPC_ResultCB onAck;
           if (bAck ) {
             SEND_msg0to1 += 1;
             /* If there is additional Payload in ACK message, then handle it */
-            if ( RECV_msg1to0.cooked.flags & MSG_FLAG_PLD ) Core0_Handle_Msg(RECV_msg1to0.cooked.MsgID);
+            if ( pkt.cooked.flags & MSG_FLAG_PLD ) Core0_Handle_Msg(pkt.cooked.MsgID);
           } else {
-            DEBUG_PRINTF("Core0 FIFO Recv wrong Ack: %d vs %d\n", SEND_msg0to1, RECV_msg1to0.cooked.SendID);
+            DEBUG_PRINTF("Core0 FIFO Recv wrong Ack: %d vs %d\n", SEND_msg0to1, pkt.cooked.SendID);
           }
           /* Call callback */
           if ( onAck ) onAck( bAck );
         } else {
-          /* Normal message: handle message, send acknowledge and release Mutex*/
+          /* Request: store for task_handle_ipc0, which handles it, sends ACK */
+          RECV_msg1to0 = pkt;
           TaskNotify(TASK_IPC0);
         }
     }
+    /*** EOC ***/
 
-    /*********************************************************************************
-     * @brief  Core0 SIO FIFO Irq handler
-     ********************************************************************************/
+    /***************************************************************************
+    * @brief  Core0 SIO FIFO Irq handler
+    ***************************************************************************/
     void core0_sio_irq_handler(void) 
     {
-        /* Receive FIFO Data */
-        if (multicore_fifo_rvalid()) {
-            RECV_msg1to0.raw = multicore_fifo_pop_blocking();
-            core0_handle_fifo();
-        }
-
-        /* atm, we are able of handling one entry, so excess entries are just dropped */
+        /* COP***** 003 *****
+         * Fetch and handle ALL pending FIFO words. Per direction, there may be
+         * one request and one ACK in flight at the same time, so dropping
+         * excess entries would lose messages.
+         */
         while (multicore_fifo_rvalid()) {
-           multicore_fifo_pop_blocking();
-           DEBUG_PRINTF("Core0 FIFO: entry dropped\n", RECV_msg1to0.cooked.SendID );
+            IPC_PacketT pkt;
+            pkt.raw = multicore_fifo_pop_blocking();
+            core0_handle_fifo(pkt);
         }
 
         multicore_fifo_clear_irq();
@@ -207,7 +239,14 @@ IPC_ResultCB onAck;
     void IPC_AckCore0to1 ( IPC_PacketT msg ) 
     {
       msg.cooked.flags |= MSG_FLAG_ACK;
-      multicore_fifo_push_blocking(msg.raw);
+      #if defined(CORE1_SIM)
+        /* COP***** 015 *****
+         * no Core1 is reading the FIFO: pass the ACK directly to the simulated Core1
+         */
+        core1_handle_fifo(msg);
+      #else
+        multicore_fifo_push_blocking(msg.raw);
+      #endif
     } 
 
 #endif /* Core0 specific */
@@ -222,6 +261,8 @@ IPC_ResultCB onAck;
     
     /* Forward decls ---------------------------------------------------------------*/
     void core1_sio_irq_handler(void);
+    //COP***** 003 *****
+    static void core1_handle_fifo(IPC_PacketT pkt);
 
     /*********************************************************************************
      * @brief  Initialize FIFO interrupt on Core 1
@@ -238,36 +279,49 @@ IPC_ResultCB onAck;
         #endif
     }
 
-    /*********************************************************************************
-     * @brief  bClaim = true:  Claim mutex for core 0, must be changed for Core1!
-     *         bClaim = false: Release mutex
-     ********************************************************************************/
+    /***************************************************************************
+    * @brief  bClaim = true:  Claim mutex for core 0, must be changed for Core1!
+    *         bClaim = false: Release mutex
+    ***************************************************************************/
     bool IPC_Core1_ClaimMutexNoWait (bool bClaim)
     {   
         bool ret=true;
         if ( bClaim ) {
-          bool ret = mutex_try_enter(pm1to0, NULL);
-          if ( !ret ) DEBUG_PRINTF("Core0 IPC-Mutex could not be claimed");
+          ret = mutex_try_enter(pm1to0, NULL);
+          if ( !ret ) DEBUG_PRINTF("Core1 IPC-Mutex could not be claimed\n");
         } else {
           mutex_exit(pm1to0);
         }
         return ret;
     }
 
-   /*********************************************************************************
-     * @brief  handle a received fifo message on core 1
-     ********************************************************************************/
-    void core1_handle_fifo(void)
+    /***************************************************************************
+    * COP***** 007 *****
+    * @brief  Skip the current send ID after a message finally timed out,
+    *         see IPC_Core0_AbandonSendID
+    ***************************************************************************/
+    void IPC_Core1_AbandonSendID (void)
+    {
+        SEND_msg1to0 += 1;
+    }
+
+    /***************************************************************************
+    * COP***** 003 *****
+    * @brief  handle a received fifo message on core 1
+    * Same as core0_handle_fifo: ACKs are evaluated here from the local packet,
+    * only requests are stored in RECV_msg0to1 for task_handle_ipc1.
+    ***************************************************************************/
+    static void core1_handle_fifo(IPC_PacketT pkt)
     {
         uint16_t ack;
         bool bAck;
         #if DEBUG_IPC > 0
-            DEBUG_PRINTF("Core1 FIFO Recv: 0x%08x\n", RECV_msg0to1.raw);
+            DEBUG_PRINTF("Core1 FIFO Recv: 0x%08x\n", pkt.raw);
         #endif
         /* first check, whether it's an ACK message */
-        if ( RECV_msg0to1.cooked.flags & MSG_FLAG_ACK ) {
-          /* ACK msg: check ID and inc Send0ID */
-          ack = RECV_msg0to1.cooked.SendID;
+        if ( pkt.cooked.flags & MSG_FLAG_ACK ) {
+          /* ACK msg: check ID and inc Send1ID */
+          ack = pkt.cooked.SendID;
           #if DEBUG_IPC > 0
               DEBUG_PRINTF("Core1 FIFO Recv Ack: %d\n", ack );
           #endif
@@ -275,33 +329,32 @@ IPC_ResultCB onAck;
           if ( bAck) {
             SEND_msg1to0 += 1;
             /* If there is additional Payload in the ACK message, then handle it */
-            if ( RECV_msg0to1.cooked.flags & MSG_FLAG_PLD ) Core1_Handle_Msg(RECV_msg0to1.cooked.MsgID);
+            if ( pkt.cooked.flags & MSG_FLAG_PLD ) Core1_Handle_Msg(pkt.cooked.MsgID);
           } else {
-            DEBUG_PRINTF("Core1 FIFO Recv wrong Ack: %d vs %d\n", SEND_msg1to0, RECV_msg0to1.cooked.SendID);
+            DEBUG_PRINTF("Core1 FIFO Recv wrong Ack: %d vs %d\n", SEND_msg1to0, pkt.cooked.SendID);
           }
           /* Call callback */
           if ( onAck ) onAck( bAck );
         } else {
-          /* Normal message: handle message, send acknowledge and release Mutex*/
+          /* Request: store for task_handle_ipc1, which handles it, sends ACK */
+          RECV_msg0to1 = pkt;
           TaskNotify(TASK_IPC1);
         }
     }
-    /*********************************************************************************
-     * @note   MUST be executed by Core 1 !
-     * @brief  Core1 SIO FIFO Irq handler
-     ********************************************************************************/
+    /*** EOC ***/
+    /***************************************************************************
+    * @note   MUST be executed by Core 1 !
+    * @brief  Core1 SIO FIFO Irq handler
+    ***************************************************************************/
     void core1_sio_irq_handler(void) 
     {
-        /* Receive FIFO Data */
-        if (multicore_fifo_rvalid()) {
-            RECV_msg0to1.raw = multicore_fifo_pop_blocking();
-            core1_handle_fifo();
-        }
-
-        /* atm, we are able of handling one entry, so excess entries are just dropped */
+        /* COP***** 003 *****
+         * Fetch and handle ALL pending FIFO words, see core0_sio_irq_handler
+         */
         while (multicore_fifo_rvalid()) {
-           multicore_fifo_pop_blocking();
-           DEBUG_PRINTF("Core1 FIFO: entry dropped\n", RECV_msg0to1.cooked.SendID );
+            IPC_PacketT pkt;
+            pkt.raw = multicore_fifo_pop_blocking();
+            core1_handle_fifo(pkt);
         }
 
         multicore_fifo_clear_irq();
@@ -325,19 +378,30 @@ IPC_ResultCB onAck;
 
       /* We assume that a corresponding mutex has been claimed before */
       /* so at this place we just send w/o mutex */
-      multicore_fifo_push_blocking(msg.raw);
+      #if defined(CORE1_SIM)
+        /* COP***** 015 *****
+         * Fake a core0-fifo message reception, like IPC_SignalCore0to1.
+         * Pushing to the FIFO would never be answered and block when full
+         */
+        RECV_msg1to0 = msg;
+        TaskNotify(TASK_IPC0);
+      #else
+        multicore_fifo_push_blocking(msg.raw);
+      #endif
     }
 
-    /*********************************************************************************
-     * @brief  Acknowledge reception of a message for Core 1 to Core 0 via FIFO
-     * @note   MUST be executed by Core 1 !
-    ********************************************************************************/
+    /***************************************************************************
+    * @brief  Acknowledge reception of a message for Core 1 to Core 0 via FIFO
+    * @note   MUST be executed by Core 1 !
+    ***************************************************************************/
     void IPC_AckCore1to0 ( IPC_PacketT msg ) 
     {
       msg.cooked.flags |= MSG_FLAG_ACK;
       #if defined(CORE1_SIM)
-        RECV_msg1to0 = msg;
-        core0_handle_fifo();
+        /* COP***** 003 *****
+         * packet is passed directly, core0_handle_fifo stores requests only
+         */
+        core0_handle_fifo(msg);
       #else
         multicore_fifo_push_blocking(msg.raw);
       #endif

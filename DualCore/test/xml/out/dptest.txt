@@ -1,0 +1,50 @@
+NEW screen
+SET screen name=Default
+SET screen reset=1
+SET screen bgcolor=0x00FF00
+SET screen bggradcolor=0x3fbf3f
+SET screen bggraddir=1
+SEND screen
+NEW style
+SET style name=Labelstyle
+SET style width=180
+SET style height=80
+SET style objectalign=0
+SET style bgopaqe=0
+SET style bgcolor=0x000000
+SET style borderwidth=0
+SET style textalign=0
+SET style textcolor=0x00ff00
+SET style textfont=BahnSbC.40
+SEND style
+NEW label
+SET label name=Label01
+SET label caption=404
+SET label x=40
+SET label y=40
+SET label style=Labelstyle
+SET label curval=-1234
+SET label formatstr=V0=%+d
+SEND label
+NEW datapoint
+SET datapoint name=V0
+SET datapoint ref=Default
+SET datapoint property=bgcolor
+SEND datapoint
+NEW datapoint
+SET datapoint name=V1
+SET datapoint ref=Label01
+SET datapoint property=curval
+SEND datapoint
+NEW datapoint
+SET datapoint name=V2
+SET datapoint ref=Labelstyle
+SET datapoint property=height
+SEND datapoint
+NEW datapoint
+SET datapoint name=V3
+SET datapoint ref=Labelstyle
+SET datapoint property=textcolor
+SEND datapoint
+--
+OUT <version>

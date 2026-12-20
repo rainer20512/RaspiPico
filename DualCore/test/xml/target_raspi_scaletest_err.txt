@@ -1,0 +1,5 @@
+XML-Parser V1.1.0 on LVGL V9.4.0
+XML syntax error @651 (2)
+XML element dropped @651: style
+XML unexpected close À1098: scale
+Datapoint V0 creation erroò

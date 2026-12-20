@@ -1,0 +1,10 @@
+Expecting pckt of len 2 
+Slave Version: 1.1.0
+Send 1399 chars in 44 I2C-Transfers
+Expecting pckt of len 6 
+3 data points, 5 per transfer
+Expecting pckt of len 66 
+3 Data points received
+Datapoint 0: ID=1, N=V0,T=5
+Datapoint 1: ID=2, N=V1,T=4
+Datapoint 2: ID=3, N=V2,T=5

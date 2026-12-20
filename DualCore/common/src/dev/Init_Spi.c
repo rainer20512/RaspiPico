@@ -76,8 +76,12 @@
   #endif
 
 
-      // 500kHz, TX only
-      spi_init(spi1, 8000 * 1000);
+      /* COP***** 028 *****
+       * TX only. clk_peri = clk_sys = 125 MHz, SPI clock = 125 MHz / even
+       * divisor <= requested value: 32 MHz gives 31.25 MHz (8 MHz gave 7.81 MHz)
+       */
+      //COP***** 028 *****
+      spi_init(spi1, 32000 * 1000);
       gpio_set_function(PICO_DEFAULT_SPI1_SCK_PIN, GPIO_FUNC_SPI);
       gpio_set_function(PICO_DEFAULT_SPI1_TX_PIN, GPIO_FUNC_SPI);
 

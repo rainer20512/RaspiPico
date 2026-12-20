@@ -1,0 +1,14 @@
+Err: write err -1
+Err: write err -1
+Err: Read err -1, timeout?
+Err: Read size diff, got -1, expected 2
+Err: Read err -1, timeout?
+Err: write err -1
+Err: write err -1
+Err: Read err -1, timeout?
+Err: Read size diff, got -1, expected 2
+Err: Read err -1, timeout?
+Send 33 chars in 2 I2C-Transfers
+Err: write err -1
+Err: Read err -1, timeout?
+Err: Read size diff, got -1, expected 2

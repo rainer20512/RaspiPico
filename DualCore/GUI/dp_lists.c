@@ -139,8 +139,13 @@ DPList_Elem_T *DP_Append( DPList_Elem_T **list)
 
     /* Append */
     *list = newentry;
+    #if DEBUG_DATAPOINTS > 0
+        DEBUG_PRINTF("DP_Append: #%d: (%s,%d,%d)", newentry->dtID, newentry->dpname,newentry->propidx, newentry->datatype);
+    #endif
+
     return newentry;
 }
+
 
 /*-----------------------------------------------------------------------------
  * @brief Delete all Datapoints in list
@@ -160,7 +165,22 @@ void DP_Reset(DPList_Elem_T **list)
     nextID = 0;
 }
 
+#endif /* RP2040_M0_1 || defined(CORE1_SIM) */
 
+/*-----------------------------------------------------------------------------
+ * @brief Searches for a datapoint, whose elemtype, lvglobj, propidx and name is 
+ *        identical to the values in modul global variable "work"
+ * @retval - datapoint list element, if found, NULL if not
+ *---------------------------------------------------------------------------*/
+uint8_t DP_Count(DPList_Elem_T *list)
+{
+    uint8_t cnt=0;
+    while (list) {
+      cnt++;
+      list = list->next;
+    }
+    return cnt;
+}
 
 /*-----------------------------------------------------------------------------
  * @brief Searches for a datapoint whose ID matches the given ID
@@ -176,7 +196,36 @@ DPList_Elem_T *DP_Find_ID(DPList_Elem_T *list, uint8_t id)
     }
     return NULL;
 }
-#endif /* RP2040_M0_1 || defined(CORE1_SIM) */
+
+/*-----------------------------------------------------------------------------
+ * @brief  Find a list entry by position in list 
+ * @param  position - nth entry in the list of that type, start from beginning
+ *         first position is 1!
+ * retval  ptr to found entry, NULL if not found
+ *---------------------------------------------------------------------------*/
+DPList_Elem_T *DP_find_nth ( DPList_Elem_T *list, uint32_t position  )
+{
+     
+     if ( position < 1 ) return NULL;
+     while (list) {
+        if ( --position == 0 ) break;
+        list = list->next;
+     }
+     return list;
+}
+
+/*-----------------------------------------------------------------------------
+ * @brief  return next list element
+ *---------------------------------------------------------------------------*/
+DPList_Elem_T *DP_next( DPList_Elem_T *list)
+{
+    if ( list ) 
+        return list->next;
+    else
+        return NULL;
+}
+
+
 
 /******************************************************************************
 *******************************************************************************
@@ -278,9 +327,12 @@ static_assert(sizeof(IPC_DP_Xfer_Buff_T) <= IPC_BUFSIZE, "ICP transfer buffer si
 
 #if RP2040_M0_0
 
-static IPC_DP_Xfer_Buff_T ipcsend;
-
-static bool DP_Pack( uint8_t id, Variant_T *v )
+/*******************************************************************************
+* COP***** 012 *****
+* no own send buffer anymore: datapoint is packed directly into the IPC
+* transfer buffer passed in ipcsend
+*******************************************************************************/
+static bool DP_Pack( IPC_DP_Xfer_Buff_T *ipcsend, uint8_t id, Variant_T *v )
 {
     /* Ensure, only valid types are transferred */
     if ( v->type == VAR_STYLE || v->type == VAR_FONT || v->type == VAR_REF ) {
@@ -290,15 +342,18 @@ static bool DP_Pack( uint8_t id, Variant_T *v )
         return false;
     }
 
-    ipcsend.buflen      = sizeof(IPC_DP_Xfer_Buff_T);
-    ipcsend.xml_version = XML_PARSER_VERSION_BIN;
-    ipcsend.dpID        = id;
-    ipcsend.v           = *v;
+    ipcsend->buflen      = sizeof(IPC_DP_Xfer_Buff_T);
+    ipcsend->xml_version = XML_PARSER_VERSION_BIN;
+    ipcsend->dpID        = id;
+    ipcsend->v           = *v;
 
     /* in case of string copy string data */
     if ( v->type == VAR_STRING ) {
-      memcpy_fast(ipcsend.str, v->str.text, v->str.len);
-      ipcsend.strlen    = v->str.len;
+      memcpy_fast(ipcsend->str, v->str.text, v->str.len);
+      ipcsend->strlen    = v->str.len;
+    } else {
+      //COP***** 012 *****
+      ipcsend->strlen    = 0;   /* IPC buffer is reused, don't leave stale length */
     }
 
     return true;
@@ -306,8 +361,13 @@ static bool DP_Pack( uint8_t id, Variant_T *v )
 
 bool DP_Update_Core0 ( uint8_t id, Variant_T *v )
 {
-    if ( DP_Pack(id, v) ) Core0_Send_Datapoint ( &ipcsend, NULL );
-    return true;
+    /* COP***** 012 *****
+     * buffer is NULL, while another IPC msg is running: report failure
+     */
+    IPC_DP_Xfer_Buff_T *ipcsend = (IPC_DP_Xfer_Buff_T *)IPC_Core0_TxBuf();
+    if ( !ipcsend ) return false;
+    if ( !DP_Pack(ipcsend, id, v) ) return false;
+    return Core0_Send_Datapoint ( ipcsend, NULL );
 }
 #endif /* RP2040_M0_0 */ 
 

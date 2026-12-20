@@ -1,0 +1,18 @@
+<screen name="Default" reset="1" bgcolor="0x00FF00" bggradcolor="0x3fbf3f" bggraddir="1">
+    <style name="Labelstyle" width="180" height="80" objectalign="0" 
+    	bgopaqe="0" bgcolor="0x000000"
+    	borderwidth="0"
+    	textalign="0"   textcolor="0x00ff00" textfont="BahnSbC.40"
+  	/>
+		<label name="Label01" caption="404" x="40" y="40" style="Labelstyle"
+			     curval="-1234" formatstr="V0=%+d" 
+		/>	
+		</label>
+</screen>
+
+<datapointlist>
+		<datapoint name="V0" ref="Default" 		property="bgcolor" />
+		<datapoint name="V1" ref="Label01" 		property="curval" />
+		<datapoint name="V2" ref="Labelstyle" property="height" />
+		<datapoint name="V3" ref="Labelstyle" property="textcolor" />
+</datapointlist>

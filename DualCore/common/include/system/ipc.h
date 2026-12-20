@@ -52,6 +52,9 @@ void IPC_SignalCore1to0   		( uint8_t msgID, bool bHasPayload, IPC_ResultCB ackC
 void IPC_AckCore1to0      		( IPC_PacketT msg );
 bool IPC_Core0_ClaimMutexNoWait (bool bClaim);
 bool IPC_Core1_ClaimMutexNoWait (bool bClaim);
+//COP***** 007 *****
+void IPC_Core0_AbandonSendID    (void);
+void IPC_Core1_AbandonSendID    (void);
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

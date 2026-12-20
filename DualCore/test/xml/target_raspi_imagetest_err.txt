@@ -1,0 +1,11 @@
+XML-Parser V1.1.0 on LVGL V9.4.0
+XML syntax error @78 (3)
+XML element droppåd @78: scråen
+XML unexpeãted close @213: style
+XML unknown element @226: style
+XML syntax error @385 (1)
+XML unexpecôed close @551: image
+XML unknown element @562: scale
+XML syntax error @770 (3)
+XML unexpected close @783: screen
+Err in Get_DPs: zero size

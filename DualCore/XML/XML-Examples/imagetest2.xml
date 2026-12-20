@@ -1,0 +1,9 @@
+<screen name="Default" reset="1" bgcolor="0xffffff" bggradcolor="0xff00" bggraddir="1">
+    <style name="ScaleMajor" textalign="2" textcolor="0xff" textfont="Montserrat.14"> 
+  	</style>
+		<image name="Image01" rawimage="ScNeedle0" xofs="47" yofs="0" align="9" scale="256"
+			 pivotx="3" pivoty="4"
+		/>	
+		</image>
+</screen>
+	

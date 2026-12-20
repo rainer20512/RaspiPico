@@ -1,0 +1,16 @@
+<screen>
+    <style name="Keks" width="120" height="120" objectalign="9" bgopaqe="128" bgcolor="0xFF0000"
+    	bggradcolor="0xFFFFFF" bggraddir="1" 
+    	textalign="2"   textcolor="0xff" textfont="BahnSbC.100"> 
+  	</style>
+    <style name="Koks" width="240" height="240" objectalign="9" bgopaqe="128" bgcolor="0x800000" 
+    	textalign="2"   textcolor="0xff" textfont="BahnSbC.100"
+    	arcopaque="0xFF" arccolor="0x00ff00"> 
+  	</style>
+  	<arc name="Arc01" bgstyle="Keks" indicatorstyle="Koks" x="0" y="0" rotation="135" 
+  		   bgstart="0" bgend="270" minval="0" maxval="100" curval="66" />
+    <style name="Labelstyle" width="240" height="120" objectalign="9" 
+    	bgopaqe="0" bgcolor="0x0000FF" 
+    	textalign="2"   textcolor="0x00ff00" textfont="BahnSbC.100"
+  	/>
+</screen>

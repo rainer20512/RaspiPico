@@ -1,0 +1,29 @@
+NEW screen
+SET screen name=Default
+SET screen bgcolor=0x000000
+SET screen bggradcolor=0xffffff
+SET screen bggraddir=1
+SEND screen
+NEW style
+SET style name=ImgMain
+SET style width=240
+SET style height=240
+SET style objectalign=9
+SET style bgopaqe=0
+SET style textalign=2
+SET style textcolor=0xff0000
+SET style textfont=BahnSbC.100
+SEND style
+NEW image
+SET image name=Image01
+SET image rawimage=ScNeedle0
+SET image style=ImgMain
+SET image xofs=47
+SET image yofs=0
+SET image align=9
+SET image scale=256
+SET image pivotx=3
+SET image pivoty=4
+SEND image
+--
+OUT <version>

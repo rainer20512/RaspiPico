@@ -1,0 +1,10 @@
+<screen name="Scr" bgcolor="0xffffff" rotate="180">
+    <label caption="Label01" name="Label01" x="120"> </label>
+    <style name="Doof" bgcolor="0x404040" hut="Schnur" keksx="44" y="55"> </style>
+</screen>
+<screen name="2" bgcolor="0x7f7f7f" >
+    <label name="Label01" x="60" y="70" style="Labelstyle"
+      caption="-3.5">
+    </label>
+
+

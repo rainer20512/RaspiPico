@@ -1,0 +1,5 @@
+Err in Get_Version_info: No slave data
+XML-Parser V1.1.0 oî LVGL V9.4.0
+XML syntax error @261 ¨3)
+XML element dropped @261: label
+Datapoint V3 creation error

@@ -1,0 +1,124 @@
+cc -std=gnu11 -g -O0 -Wall -Wno-pointer-sign -Wno-unused-function -fsanitize=address,undefined -fno-omit-frame-pointer -DRP2040_M0_0=1 -DLV_CONF_INCLUDE_SIMPLE -Istubs -I. -I../../common/include -I../../XML -I../../lvgl  -o test_xml test_xml.c mocks.c ../../XML/xml_lexer.c ../../XML/xml_parser_funcs.c ../../XML/xml_parser_main.c ../../XML/xml_feeder.c ../../GUI/gui_editdef.c ../../common/src/system/circbuf.c
+../../GUI/gui_editdef.c:241:45: warning: initialization of ‘char’ from ‘void *’ makes integer from pointer without a cast [-Wint-conversion]
+  241 |     { GUI_ELEM_NOTYPE,    NULL,             NULL },
+      |                                             ^~~~
+../../GUI/gui_editdef.c:241:45: note: (near initialization for ‘gui_to_receipe[0].name[0]’)
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+  240 | static const struct receipes_S gui_to_receipe[GUI_ELEM_MAX] = {
+      |                                                               ^
+../../GUI/gui_editdef.c:242:45: warning: initialization of ‘char’ from ‘void *’ makes integer from pointer without a cast [-Wint-conversion]
+  242 |     { GUI_ELEM_RAWIMG,    NULL,             NULL},
+      |                                             ^~~~
+../../GUI/gui_editdef.c:242:45: note: (near initialization for ‘gui_to_receipe[1].name[0]’)
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+  240 | static const struct receipes_S gui_to_receipe[GUI_ELEM_MAX] = {
+      |                                                               ^
+../../GUI/gui_editdef.c:243:45: warning: initialization of ‘char’ from ‘void *’ makes integer from pointer without a cast [-Wint-conversion]
+  243 |     { GUI_ELEM_FONT,      NULL,             NULL},
+      |                                             ^~~~
+../../GUI/gui_editdef.c:243:45: note: (near initialization for ‘gui_to_receipe[2].name[0]’)
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+  240 | static const struct receipes_S gui_to_receipe[GUI_ELEM_MAX] = {
+      |                                                               ^
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../GUI/gui_editdef.c:240:63: warning: missing braces around initializer [-Wmissing-braces]
+../../common/src/system/circbuf.c: In function ‘CircBuff_PeekToken’:
+../../common/src/system/circbuf.c:230:11: warning: unused variable ‘c’ [-Wunused-variable]
+  230 |   uint8_t c;
+      |           ^
+../../common/src/system/circbuf.c:228:12: warning: unused variable ‘wrptr’ [-Wunused-variable]
+  228 |   uint32_t wrptr      = 0;
+      |            ^~~~~
+../../common/src/system/circbuf.c:226:12: warning: unused variable ‘qm_counter’ [-Wunused-variable]
+  226 |   uint32_t qm_counter = 0;
+      |            ^~~~~~~~~~
+../../common/src/system/circbuf.c: In function ‘CircBuff_GetToken’:
+../../common/src/system/circbuf.c:263:11: warning: unused variable ‘c’ [-Wunused-variable]
+  263 |   uint8_t c;
+      |           ^
+../../common/src/system/circbuf.c:261:12: warning: unused variable ‘wrptr’ [-Wunused-variable]
+  261 |   uint32_t wrptr      = 0;
+      |            ^~~~~
+../../common/src/system/circbuf.c:259:12: warning: unused variable ‘qm_counter’ [-Wunused-variable]
+  259 |   uint32_t qm_counter = 0;
+      |            ^~~~~~~~~~
+./test_xml 
+===== XML host tests =====
+ok   LEX_01     self closing element with attribute
+ok   LEX_02     start tag, end tag
+ok   LEX_03     tag over 3 lines with tabs and CRLF, /> on its own line (D3)
+ok   LEX_04     blanks around '=' (D8)
+ok   LEX_05     uppercase names are converted, values unchanged (D5)
+ok   LEX_06     '=' and blanks inside values (D6), single quotes
+ok   LEX_07     unquoted values (D9)
+ok   LEX_08     value with 64, 65 and 200 chars
+ok   LEX_09     names with 16, 17 and 40 chars
+ok   LEX_10     compact elements without blanks (X13)
+ok   LEX_11     fed in chunks of 1..9 bytes: same events
+ok   LEX_13     missing opening quote (D10): error, next element ok
+ok   LEX_14     '</arc>/>': text after close tag is ignored
+ok   LEX_15     unclosed quote: truncated, '<' ends it with error, no hang
+ok   LEX_16     prolog is skipped (X11)
+ok   LEX_17     comments and declarations are skipped
+ok   LEX_18     UTF-8 in value unchanged
+ok   LEX_19     empty input, white space, text outside tags
+ok   LEX_20     malformed tags: error and resync
+ok   PAR_01     screen with 3 attributes and TAGEND
+ok   PAR_02     self closing style in screen
+ok   PAR_03     '/>' followed by close tag (D2) is tolerated
+ok   PAR_04     label with TAGEND: sent once, at TAGEND
+ok   PAR_05     datapointlist: datapoints are sent, the list itself never
+ok   PAR_06     two screens, then datapointlist (D1)
+ok   PAR_07     unknown element with children: skipped as a whole
+ok   PAR_08     known element at wrong place
+ok   PAR_09     unknown attribute and typo: message, element is sent anyway
+ok   PAR_10     attribute name as prefix is not accepted (X9)
+ok   PAR_11     shadowcolor (X10)
+ok   PAR_12     SetItem fails: message, element is sent anyway
+ok   PAR_13     attribute at datapointlist (X8)
+ok   PAR_14     wrong close tag
+ok   PAR_15     missing close tag of inner element
+ok   PAR_16     nesting too deep: skipped, no overflow
+ok   PAR_17     element name too long: unknown
+ok   PAR_18     value too long: message, attribute dropped
+ok   PAR_19     reset within an element
+ok   PAR_20     syntax error in start tag: element dropped, close tag tolerated
+ok   PAR_21     screen without attributes is not sent, children are
+ok   BP_01      one IPC message per task run
+ok   BP_02      IPC busy at start of task: no char consumed
+ok   BP_03      two compact elements in one chunk, IPC busy after first
+ok   BP_04      BUSY flag: ring not empty, IPC busy, reset pending, idle
+ok   FED_01     RAW packet with 64 bytes
+ok   FED_02     length byte 65 and 255: packet dropped (X3)
+ok   FED_03     termination char after 10 bytes of announced 64
+ok   FED_04     write aborted after 5 bytes, then valid packet (X6)
+ok   FED_05     GET_DP: count limited, first out of range, no DP list (X4)
+ok   FED_06     master reads only 2 of 50 bytes, then status (X5, C3)
+ok   FED_07     PARSER_RESET while lexer is within a value (X7)
+ok   FED_08     RAW data between PARSER_RESET and task run is dropped
+ok   FED_09     input ring overrun (X16)
+ok   FED_10     text pending, then QRY_VERSION: lost text is reported (C2)
+ok   FED_11     text added by task while master reads
+ok   FED_12     output buffer full: lost chars are reported
+ok   INT_01     example dptest.xml
+ok   INT_02     example gui.xml
+ok   INT_03     example imagetest.xml
+ok   INT_04     example imagetest2.xml
+ok   INT_05     example labeltest.xml
+ok   INT_06     example scaletest.xml
+ok   INT_07     example scaletest2.xml
+ok   INT_08     example screentest.xml
+ok   INT_09     example styleshort.xml
+ok   INT_10     example styletest.xml
+ok   INT_11     example styletest2.xml
+ok   INT_12     example test.xml
+ok   INT_15     all examples one after another, reset in between
+ok   INT_16     fuzzing: 10000 random documents
+----- 70 tests, 0 failed, 0 notes -----
+

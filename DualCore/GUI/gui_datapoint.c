@@ -65,9 +65,18 @@ int8_t DP_Add( char *name,  DP_Datapoint_T *newdp )
 
     memcpy_fast(ptr, newdp, sizeof(DP_Datapoint_T));
 
+    #if DEBUG_DATAPOINTS > 0
+        DEBUG_PRINTF("Datapoint #%d: (%s,%d,%d) added \n", ptr->DP_Id,ptr->DP_name,ptr->DP_propidx,ptr->DP_datatype);
+    #endif
     /* return ID of new datapoint list element */
     return ptr->DP_Id;
 }
+
+uint8_t DP_Get_NumUsed ( void )
+{
+  return actdp;
+}
+
 
 void DP_Dump_one ( DP_Datapoint_T *dp )
 {
