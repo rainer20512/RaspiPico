@@ -14,6 +14,7 @@ Umbauplan (analyse/XML-Umbauplan.md, Abschnitt 7).
   BP    höchstens eine IPC-Nachricht je Lexer-Ereignis, BUSY-Flag
   FED   I2C-Feeder: Paketlänge, 0x04, abgebrochene Pakete, GET_DP,
         Ausgabepuffer, PARSER_RESET, Überlauf
+  DPS   Datenpunkt setzen (I2C_CMD_SET_DP)
   INT   jede Beispieldatei, gesendet wie vom Raspi (i2c.gz: Reset, 32-Byte-
         Pakete, Statusabfrage dazwischen, 0x04 am Ende), dazu mit Paketgrößen
         1, 7 und 64, die das gleiche Ergebnis liefern müssen. INT_15 alle

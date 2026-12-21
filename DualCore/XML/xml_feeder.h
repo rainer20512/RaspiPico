@@ -25,6 +25,11 @@ void i2c_feeder_init  (void);
  * is cleared by task_handle_xml
  */
 extern volatile bool xml_reset_req;
+/* COP***** 029 *****
+ * transfer a datapoint value received by I2C_CMD_SET_DP to Core1, called by
+ * task_handle_xml
+ */
+void dp_set_service(void);
 /* number of incomplete or bad I2C packets since start */
 uint16_t i2c_feeder_errors(void);
 

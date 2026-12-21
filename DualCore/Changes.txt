@@ -197,3 +197,14 @@ Example:
      old request gave 7.81 MHz, the new one 31.25 MHz. A full screen (115200 B)
      takes ~29 ms instead of ~118 ms. Only Core1 uses it (Core0 has USE_LVGL 0,
      spi_init_all is empty there).
+
+029. I2C: new command "set datapoint" (0x23), version 1.2.0
+     i2c_specs.h: I2C_CMD_SET_DP and I2C_DP_Set_T (ID, type, length, int32 or
+     text). xml_feeder.c: the I2C interrupt only stores the value (store_dp),
+     dp_set_service, called at the end of task_handle_xml, checks ID and type
+     and sends it to Core1 with DP_Update_Core0. The slave is BUSY until Core1
+     has acknowledged. Unknown ID, wrong type and a failed send are reported as
+     text to the I2C master. A parser reset drops a pending value.
+     Version raised to 1.2.0, so the master can detect the command. Core1
+     compares the version in DP_Unpack: both cores must be rebuilt.
+     Used by mqdisplay (Raspi, fronius/src/i2c/pico_i2c.h).

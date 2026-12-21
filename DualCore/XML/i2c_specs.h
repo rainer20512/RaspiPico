@@ -43,7 +43,8 @@ typedef enum {
  *****************************************************************************/ 
 #define ID_MAXNAMELEN           16
 #define XML_PARSER_VER_MAJOR    1
-#define XML_PARSER_VER_MINOR    1
+//COP***** 029 *****
+#define XML_PARSER_VER_MINOR    2
 #define XML_PARSER_VER_BUILD    0
 #define XML_PARSER_VERSION_STR  STR(XML_PARSER_VER_MAJOR) "." STR(XML_PARSER_VER_MINOR) "." STR(XML_PARSER_VER_BUILD)
 #define XML_PARSER_VERSION_BIN  ( ( XML_PARSER_VER_MAJOR << 10 ) | ( XML_PARSER_VER_MINOR <<5 ) | XML_PARSER_VER_BUILD )
@@ -62,6 +63,8 @@ typedef enum {
 #define I2C_CMD_QRY_VERSION     0x20    /* Tell i2c slave to send its XML/parser version binary     */
 #define I2C_CMD_QRY_DPINFO      0x21    /* Tell i2c slave to send info about number of datapoints   */
 #define I2C_CMD_GET_DP          0x22    /* Tell i2c slave to send info about certain datapoints   */
+//COP***** 029 *****
+#define I2C_CMD_SET_DP          0x23    /* Tell i2c slave to set the value of a datapoint            */
 #define I2C_CMD_RAW_DATA      	0x55  	/* Tell i2c slave, that package contains raw data */
 #define WRAPPER_EXCESS_BYTES	2       /* number of bytes added by length and flag Bytes */
 
@@ -96,6 +99,22 @@ typedef struct {
   char                 DP_name[ID_MAXNAMELEN];   /* Null-terminated Name of Datapoint */
   uint16_t             DP_datatype;              /* Datatype of Datapoint             */  
 } I2C_DP_Transfer_T;
+
+/******************************************************************************
+ * COP***** 029 *****
+ * Argument to "I2C_CMD_SET_DP": set datapoint DP_Id to a new value
+ * packet length is I2C_DP_SET_HDRSIZE + len. There is no answer, the slave is
+ * busy until the value is transferred to Core1. Errors are reported as text.
+ *****************************************************************************/
+typedef struct {
+  uint16_t             DP_Id;                    /* unique ID of Datapoint, see I2C_CMD_GET_DP  */
+  uint8_t              type;                     /* type of data: GUI_INT32 or GUI_STRING       */
+  uint8_t              len;                      /* 4 for GUI_INT32, 0..15 for GUI_STRING       */
+  uint8_t              data[ID_MAXNAMELEN];      /* int32 little endian or text without NUL     */
+} I2C_DP_Set_T;
+
+#define I2C_DP_SET_HDRSIZE  4                    /* DP_Id, type and len */
+/*** EOC ***/
 
 /* make sure, the I2C transfer buf is capable of holding at least on datapoint ifo element */
 static_assert(sizeof(I2C_DP_Transfer_T) <= SLAVE_TXSIZE, "Slave send buffer too small to take at least one datapoint!");

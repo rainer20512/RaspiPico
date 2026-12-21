@@ -9,6 +9,7 @@
   * PAR  parser: GUI calls and error messages
   * BP   back pressure: at most one IPC message per lexer event, BUSY flag
   * FED  I2C feeder: packets, output buffer, reset, overrun
+  * DPS  set datapoint ( I2C_CMD_SET_DP )
   * INT  example files in XML/XML-Examples against expected/<file>.txt,
   *      sent like the Raspi does ( i2c.gz: 32 byte packets, 0x04 at the end )
   *
@@ -948,6 +949,136 @@ TEST(FED_16, "master stalls during data read: interrupt returns after timeout")
     CHECK(memcmp(buf, txt, 100) == 0);
 }
 
+/*============================================================================ DPS */
+
+static void m_setdp ( uint16_t id, uint8_t type, const void *data, uint8_t len )
+{
+    uint8_t d[64] = { (uint8_t)id, (uint8_t)( id >> 8 ), type, len };
+    memcpy(d + 4, data, len);
+    m_packet(I2C_CMD_SET_DP, d, 4u + len);
+}
+
+static void m_setdp_int ( uint16_t id, int32_t val ) { m_setdp(id, GUI_INT32, &val, 4); }
+
+TEST(DPS_01, "SET_DP: int and text, BUSY until Core1 has acknowledged")
+{
+    uint8_t len, flags;
+    mock_dp_setup(3);
+    mock_dp_settype(1, GUI_STRING);
+    m_setdp_int(100, -136);
+    CHECK(mock_notify_mask & ( 1u << TASK_XML ));
+    CHECK_EQ(mock_gui_len, 0);                      /* nothing sent in interrupt */
+    m_status(&len, &flags);
+    CHECK_EQ(flags, I2C_SLAVEFLAG_BUSY);
+    task_handle_xml(0);
+    m_status(&len, &flags);
+    CHECK_EQ(flags, I2C_SLAVEFLAG_BUSY);            /* IPC in progress */
+    mock_ipc_busy = false;
+    m_status(&len, &flags);
+    CHECK_EQ(flags, 0);
+    m_setdp(101, GUI_STRING, "1.36 A", 6);          /* example of pico_i2c.h */
+    core0_run();
+    m_setdp(101, GUI_STRING, "123456789012345", 15);
+    core0_run();
+    m_setdp(101, GUI_STRING, "", 0);
+    m_drain();
+    CHECK_RESULT("DP 100 I32 -136\nDP 101 STR 1.36 A\nDP 101 STR 123456789012345\nDP 101 STR \n--\n");
+}
+
+TEST(DPS_02, "SET_DP while IPC is busy: value is kept and sent afterwards")
+{
+    mock_dp_setup(1);
+    mock_ipc_busy = true;
+    m_setdp_int(100, 5);
+    task_handle_xml(0);
+    task_handle_xml(0);
+    CHECK_EQ(mock_gui_len, 0);
+    m_drain();
+    CHECK_RESULT("DP 100 I32 5\n--\n");
+}
+
+TEST(DPS_03, "second SET_DP while first is pending: dropped and counted")
+{
+    uint16_t err = i2c_feeder_errors();
+    mock_dp_setup(2);
+    m_setdp_int(100, 1);
+    m_setdp_int(101, 2);
+    CHECK_EQ(i2c_feeder_errors(), err + 1);
+    m_drain();
+    CHECK_RESULT("DP 100 I32 1\n--\n");
+}
+
+TEST(DPS_04, "SET_DP: unknown ID, no list, wrong type, send failed")
+{
+    mock_dp_setup(0);
+    m_setdp_int(100, 1);
+    m_drain();
+    mock_dp_setup(3);
+    mock_dp_settype(1, GUI_STRING);
+    mock_dp_settype(2, GUI_RGB888);
+    m_setdp_int(99, 1);
+    m_drain();
+    m_setdp_int(356, 1);                            /* 356 & 0xff = 100 */
+    m_drain();
+    m_setdp_int(101, 1);
+    m_drain();
+    m_setdp(100, GUI_STRING, "abcd", 4);
+    m_drain();
+    m_setdp(100, GUI_INT32, "ab", 2);
+    m_drain();
+    m_setdp_int(102, 1);
+    m_drain();
+    mock_dp_fail = true;
+    m_setdp_int(100, 1);
+    m_drain();
+    uint8_t len, flags;
+    m_status(&len, &flags);
+    CHECK_EQ(flags, 0);                             /* not busy forever */
+    CHECK_RESULT("--\nOUT DP 100: unknown ID\nOUT DP 99: unknown ID\nOUT DP 356: unknown ID\n"
+                 "OUT DP 101: wrong type\nOUT DP 100: wrong type\nOUT DP 100: wrong type\n"
+                 "OUT DP 102: wrong type\nOUT DP 100: send failed\n");
+}
+
+TEST(DPS_05, "SET_DP: bad packet lengths are dropped and counted")
+{
+    uint16_t err = i2c_feeder_errors();
+    uint8_t d[64] = { 100, 0, GUI_STRING, 16 };
+    mock_dp_setup(1);
+    m_packet(I2C_CMD_SET_DP, d, 0);
+    m_packet(I2C_CMD_SET_DP, d, 3);
+    m_packet(I2C_CMD_SET_DP, d, 20);                /* text of 16 chars */
+    m_packet(I2C_CMD_SET_DP, d, 64);
+    m_packet(I2C_CMD_SET_DP, d, 10);                /* len does not match */
+    CHECK_EQ(i2c_feeder_errors(), err + 5);
+    m_drain();
+    CHECK_RESULT("--\n");
+}
+
+TEST(DPS_06, "PARSER_RESET drops a pending value and new ones until executed")
+{
+    mock_dp_setup(1);
+    m_setdp_int(100, 1);
+    m_packet(I2C_CMD_PARSER_RESET, NULL, 0);
+    m_drain();
+    m_packet(I2C_CMD_PARSER_RESET, NULL, 0);
+    m_setdp_int(100, 2);
+    m_drain();
+    m_setdp_int(100, 3);
+    m_drain();
+    CHECK_RESULT("DP 100 I32 3\n--\nOUT <version>\nOUT <version>\n");
+}
+
+TEST(DPS_07, "SET_DP between XML data: elements first, one IPC message at a time")
+{
+    mock_dp_setup(1);
+    m_packet(I2C_CMD_RAW_DATA, "<screen name=\"X\"/>", 18);
+    m_setdp_int(100, 7);
+    task_handle_xml(0);
+    CHECK_EQ(mock_send_count, 1);
+    m_drain();
+    CHECK_RESULT("NEW screen\nSET screen name=X\nSEND screen\nDP 100 I32 7\n--\n");
+}
+
 /*============================================================================ INT */
 
 static char *read_file ( const char *path, size_t *len )
@@ -1115,6 +1246,8 @@ TEST_MAIN_BEGIN("XML host tests")
     RUN(FED_06); RUN(FED_07); RUN(FED_08); RUN(FED_09); RUN(FED_10);
     RUN(FED_11); RUN(FED_12); RUN(FED_13); RUN(FED_14);
     RUN(FED_15); RUN(FED_16);
+    RUN(DPS_01); RUN(DPS_02); RUN(DPS_03); RUN(DPS_04);
+    RUN(DPS_05); RUN(DPS_06); RUN(DPS_07);
 
     RUN(INT_01); RUN(INT_02); RUN(INT_03); RUN(INT_04); RUN(INT_05);
     RUN(INT_06); RUN(INT_07); RUN(INT_08); RUN(INT_09); RUN(INT_10);

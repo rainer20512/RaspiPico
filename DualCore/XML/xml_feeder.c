@@ -15,6 +15,9 @@
 
 #include "config/config.h"
 
+//COP***** 029 *****
+#include <stddef.h>
+
 #include "debug/debug_helper.h"
 #include "task/minitask.h"
 //COP***** 017 *****
@@ -74,6 +77,15 @@ static uint8_t  out_lost;               /* number of text chars lost        */
 volatile bool xml_reset_req = false;
 /*** EOC ***/
 
+/* COP***** 029 *****
+ * datapoint value received by I2C_CMD_SET_DP. Written in interrupt context
+ * only while dp_set_pending is false, consumed by dp_set_service in task
+ * context.
+ */
+static I2C_DP_Set_T  dp_set;
+static volatile bool dp_set_pending = false;
+/*** EOC ***/
+
 #define TERMINATION_CHAR  0x04          /* special character that terminates XML input */
 
 /* Some handy macros for inbuf (receive) control */
@@ -98,11 +110,12 @@ volatile bool xml_reset_req = false;
 * @note  executed in interrupt context
 *        busy as long as there is unparsed input, an IPC message is in progress
 *        or a parser reset is pending
+* COP***** 029 ***** or a datapoint value is not yet transferred to Core1
 *******************************************************************************/
 void send_slave_flags(void)
 {
     i2c_out.outlen = i2c_out.outflags = 0;
-    if ( xml_reset_req || IPC_Busy() || !CBUF_EMPTY(in) ) i2c_out.outflags |= I2C_SLAVEFLAG_BUSY;
+    if ( xml_reset_req || dp_set_pending || IPC_Busy() || !CBUF_EMPTY(in) ) i2c_out.outflags |= I2C_SLAVEFLAG_BUSY;
     if ( !OUTBUF_EMPTY() )         i2c_out.outflags |= I2C_SLAVEFLAG_HASDATA;
     out_idx = 0;
 }
@@ -234,6 +247,89 @@ void inbuf_flush(void)
 /*** EOC ***/
 
 
+/*******************************************************************************
+* COP***** 029 *****
+* @brief Got a new datapoint value: store it and notify the XML task
+* @note  executed in interrupt context
+*        The value is dropped while a parser reset is pending. A packet with a
+*        wrong length or sent while the slave is busy with the previous value
+*        is counted as bad packet. memcpy: inbytes is not aligned.
+*******************************************************************************/
+static void store_dp(void)
+{
+    if ( xml_reset_req ) return;
+    if (    dp_set_pending
+         || i2c_in.inlen <  I2C_DP_SET_HDRSIZE
+         || i2c_in.inlen >= sizeof(dp_set)
+         || i2c_in.inbytes[offsetof(I2C_DP_Set_T, len)] != i2c_in.inlen - I2C_DP_SET_HDRSIZE ) {
+        in_errors++;
+        return;
+    }
+    memcpy(&dp_set, i2c_in.inbytes, i2c_in.inlen);
+    dp_set_pending = true;
+    TaskNotify(TASK_XML);
+}
+
+/*******************************************************************************
+* COP***** 029 *****
+* @brief Convert the received value to a Variant
+* @param datatype - type the datapoint expects
+* @param v        - result, a string refers to dp_set.data
+* @retval false, if the value does not match the type of the datapoint. Core1
+*         does not check the type, a number would be used as text pointer.
+* @note  all integer types are sent as int32, Core1 takes the low bytes
+*******************************************************************************/
+static bool dp_set_to_variant(XML_Datatype_Enum datatype, Variant_T *v)
+{
+    int32_t i32;
+    switch ( datatype ) {
+      case GUI_STRING:
+        if ( dp_set.type != GUI_STRING ) return false;
+        V_Set_Str(v, (char *)dp_set.data, dp_set.len);
+        return true;
+      case GUI_UINT8:
+      case GUI_UINT16:
+      case GUI_UINT32:
+      case GUI_INT8:
+      case GUI_INT16:
+      case GUI_INT32:
+        if ( dp_set.type != GUI_INT32 || dp_set.len != sizeof(i32) ) return false;
+        memcpy(&i32, dp_set.data, sizeof(i32));
+        V_Set_I32(v, i32);
+        return true;
+      default:
+        return false;
+    }
+}
+
+/*******************************************************************************
+* COP***** 029 *****
+* @brief Transfer a pending datapoint value to Core1
+* @note  executed in task context
+*        While an IPC message is in progress, the value stays pending: the IPC
+*        FSM notifies TASK_XML when finished. Core1 changes its datapoint list
+*        only while it handles an IPC message, so the list can be read here.
+*******************************************************************************/
+void dp_set_service(void)
+{
+    if ( !dp_set_pending || IPC_Busy() ) return;
+
+    Variant_T v;
+    DPList_Elem_T *dp = NULL;
+    /* DP_Find_ID takes uint8_t */
+    if ( REF_Dp_list && dp_set.DP_Id <= 255 ) dp = DP_Find_ID(GUI_DP_LIST, dp_set.DP_Id);
+
+    if ( !dp )
+        output_printf("DP %u: unknown ID\n", dp_set.DP_Id);
+    else if ( !dp_set_to_variant(dp->datatype, &v) )
+        output_printf("DP %u: wrong type\n", dp_set.DP_Id);
+    else if ( !DP_Update_Core0(dp_set.DP_Id, &v) )
+        output_printf("DP %u: send failed\n", dp_set.DP_Id);
+
+    dp_set_pending = false;
+}
+/*** EOC ***/
+
 static void dump_inbuf(void)
 {
     #if DEBUG_PARSER > 0
@@ -272,6 +368,10 @@ void handle_inbuf(void)
       case I2C_CMD_GET_DP:
         // dump_inbuf();
         send_DPs();
+        break;
+      //COP***** 029 *****
+      case I2C_CMD_SET_DP:
+        store_dp();
         break;
       case I2C_CMD_RAW_DATA:
         inbuf_flush();
@@ -470,6 +570,8 @@ void i2c_feeder_init()
   OUTBUF_INIT();
   //COP***** 017 *****
   out_lost = 0;
+  //COP***** 029 *****
+  dp_set_pending = false;
 }
 #if USE_I2C_OUTPUT > 0
 /*******************************************************************************

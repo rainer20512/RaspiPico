@@ -46,5 +46,9 @@ void mock_gui_printf ( const char *format, ... );
 
 /* datapoint list of "Core1": n entries named DP0, DP1 ... ( n = 0: REF_Dp_list NULL ) */
 void mock_dp_setup ( int n );
+void mock_dp_settype ( int idx, int datatype );
+/* log of DP_Update_Core0: "DP <id> I32 <value>" or "DP <id> STR <text>" is
+ * written to mock_gui_log. Returns false, if mock_dp_fail is set */
+extern bool mock_dp_fail;
 
 #endif

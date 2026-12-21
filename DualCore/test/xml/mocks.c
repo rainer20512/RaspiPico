@@ -90,6 +90,7 @@ void mock_reset ( void )
     mock_irq_disabled = 0;
     mock_tx_len = 0;
     mock_invalid_value = "!invalid!";
+    mock_dp_fail = false;
 }
 
 /*---------------------------------------------------------------------------- GUI */
@@ -159,6 +160,26 @@ DPList_Elem_T *DP_find_nth ( DPList_Elem_T *list, uint32_t position )
         list = list->next;
     }
     return list;
+}
+
+DPList_Elem_T *DP_Find_ID ( DPList_Elem_T *list, uint8_t id )
+{
+    for ( ; list; list = list->next ) if ( list->dtID == id ) return list;
+    return NULL;
+}
+
+void mock_dp_settype ( int idx, int datatype ) { dp_elems[idx].datatype = datatype; }
+
+bool mock_dp_fail;
+bool DP_Update_Core0 ( uint8_t id, Variant_T *v )
+{
+    if ( mock_ipc_busy ) { fprintf(stderr, "DP send while IPC busy\n"); abort(); }
+    if ( mock_dp_fail ) return false;
+    if ( v->type == VAR_STRING )     mock_gui_printf("DP %u STR %.*s\n", id, v->str.len, v->str.text);
+    else if ( v->type == VAR_INT32 ) mock_gui_printf("DP %u I32 %d\n", id, (int)v->i32);
+    else { fprintf(stderr, "DP_Update_Core0: wrong variant type\n"); abort(); }
+    if ( mock_ipc_autobusy ) mock_ipc_busy = true;
+    return true;
 }
 
 DPList_Elem_T *DP_next ( DPList_Elem_T *list )

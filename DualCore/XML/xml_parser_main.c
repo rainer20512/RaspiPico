@@ -112,6 +112,8 @@ void task_handle_xml  (uint32_t param)
     XP_Event(ev, &lexer);
   }
   /*** EOC ***/
+  //COP***** 029 *****
+  dp_set_service();
 }
   /**
   * @}
