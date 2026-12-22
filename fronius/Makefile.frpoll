@@ -1,0 +1,38 @@
+# Makefile fuer frpoll (laeuft auf 192.168.1.10, liegt dort als "Makefile")
+#
+#   make          baut frpoll
+#   make doc      erzeugt die Doxygen-Doku in doc/
+#   make clean    raeumt auf
+#
+# Benoetigte Quellen: src/frpoll/ und aus src/common/ die Module in COMMON.
+# src/common/ wird auch von mqdisplay benutzt (Makefile.mqdisplay).
+
+CC      ?= gcc
+CFLAGS  ?= -O2 -Wall -Wextra
+CPPFLAGS += -Isrc/common
+OBJDIR  := build
+
+COMMON := idfile ini meter mqtt
+
+COMMON_OBJS := $(patsubst %,$(OBJDIR)/common/%.o,$(COMMON))
+FRPOLL_SRCS := $(wildcard src/frpoll/*.c)
+FRPOLL_OBJS := $(patsubst src/%.c,$(OBJDIR)/%.o,$(FRPOLL_SRCS))
+
+.PHONY: all clean doc
+
+all: frpoll
+
+frpoll: $(FRPOLL_OBJS) $(COMMON_OBJS)
+	$(CC) $(LDFLAGS) -o $@ $^ -lmosquitto -lm
+
+$(OBJDIR)/%.o: src/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $<
+
+doc:
+	doxygen Doxyfile
+
+clean:
+	rm -rf $(OBJDIR) frpoll doc
+
+-include $(COMMON_OBJS:.o=.d) $(FRPOLL_OBJS:.o=.d)

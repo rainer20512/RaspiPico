@@ -1,0 +1,58 @@
+# Makefile fuer mqdisplay (laeuft auf 192.168.1.66, liegt dort als "Makefile")
+#
+#   make          baut mqdisplay
+#   make test     baut und startet die Tests (Umrechnung, Ueberwachung, I2C ohne Pico)
+#   make doc      erzeugt die Doxygen-Doku in doc/
+#   make clean    raeumt auf
+#
+# Benoetigte Quellen: src/mqdisplay/, src/i2c/, src/common/ und test/.
+# src/common/ wird auch von frpoll benutzt (Makefile.frpoll).
+
+CC      ?= gcc
+CFLAGS  ?= -O2 -Wall -Wextra
+CPPFLAGS += -Isrc/common -Isrc/i2c
+OBJDIR  := build
+
+COMMON_SRCS := $(wildcard src/common/*.c)
+I2C_SRCS    := $(wildcard src/i2c/*.c)
+MQD_SRCS    := $(wildcard src/mqdisplay/*.c)
+
+COMMON_OBJS := $(patsubst src/%.c,$(OBJDIR)/%.o,$(COMMON_SRCS))
+I2C_OBJS    := $(patsubst src/%.c,$(OBJDIR)/%.o,$(I2C_SRCS))
+MQD_OBJS    := $(patsubst src/%.c,$(OBJDIR)/%.o,$(MQD_SRCS))
+
+.PHONY: all clean doc test
+
+all: mqdisplay
+
+mqdisplay: $(MQD_OBJS) $(I2C_OBJS) $(COMMON_OBJS)
+	$(CC) $(LDFLAGS) -o $@ $^ -lmosquitto -lm
+
+$(OBJDIR)/test_display: test/test_display.c $(OBJDIR)/mqdisplay/display.o \
+                        $(OBJDIR)/i2c/pico_i2c.o $(OBJDIR)/common/valfmt.o \
+                        $(OBJDIR)/mqdisplay/convert.o $(OBJDIR)/common/ini.o
+	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^ -lm
+
+$(OBJDIR)/test_convert: test/test_convert.c $(OBJDIR)/mqdisplay/convert.o \
+                        $(OBJDIR)/common/idfile.o $(OBJDIR)/common/ini.o
+	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -Wno-parentheses -o $@ $^
+
+$(OBJDIR)/test_watch: test/test_watch.c $(OBJDIR)/mqdisplay/watch.o
+	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^
+
+test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_display
+	$(OBJDIR)/test_convert $(OBJDIR)/test_convert.tmp
+	$(OBJDIR)/test_watch
+	$(OBJDIR)/test_display
+
+$(OBJDIR)/%.o: src/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $<
+
+doc:
+	doxygen Doxyfile
+
+clean:
+	rm -rf $(OBJDIR) mqdisplay doc
+
+-include $(COMMON_OBJS:.o=.d) $(I2C_OBJS:.o=.d) $(MQD_OBJS:.o=.d)

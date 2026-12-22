@@ -1,0 +1,14 @@
+PROJECT_NAME           = fronius (frpoll, mqdisplay)
+OUTPUT_DIRECTORY       = doc
+INPUT                  = src/common src/i2c src/frpoll src/mqdisplay
+FILE_PATTERNS          = *.c *.h
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+JAVADOC_AUTOBRIEF      = NO
+JAVADOC_BANNER         = YES
+OUTPUT_LANGUAGE        = German
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
+HAVE_DOT               = NO

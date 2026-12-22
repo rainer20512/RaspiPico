@@ -1,0 +1,61 @@
+/*******************************************************************************
+ * @file    watch.c
+ * @brief   Ueberwacht, ob noch neue Werte per MQTT kommen.
+*******************************************************************************/
+#include "watch.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+
+#define KLOG_WARNING "<4>"  /**< Prioritaet KERN_WARNING fuer /dev/kmsg */
+
+/*******************************************************************************
+ * @brief   Merkt einen neuen Wert oder den Programmstart.
+ * @see     watch.h
+*******************************************************************************/
+void watch_value(Watch *w, long long now)
+{
+    w->last_value = now;
+    w->next_report = now + WATCH_STALL_S * 1000LL;
+}
+
+/*******************************************************************************
+ * @brief   Prueft, ob eine Meldung faellig ist, und plant die naechste.
+ * @see     watch.h
+*******************************************************************************/
+long watch_due(Watch *w, long long now)
+{
+    if (now < w->next_report) return 0;
+    w->next_report += WATCH_STALL_S * 1000LL;
+    if (w->next_report <= now) w->next_report = now + WATCH_STALL_S * 1000LL;
+    return (long)((now - w->last_value) / 1000);
+}
+
+/*******************************************************************************
+ * @brief   Oeffnet das Kernel-Log.
+ * @see     watch.h
+*******************************************************************************/
+int watch_open_klog(void)
+{
+    return open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+}
+
+/*******************************************************************************
+ * @brief   Gibt eine Warnung auf stderr und im Kernel-Log aus.
+ * @see     watch.h
+*******************************************************************************/
+void watch_report(int klog, const char *text)
+{
+    fprintf(stderr, "%s\n", text);
+    if (klog < 0) return;
+
+    /* der Kernel macht aus jedem write() genau eine Meldung */
+    char line[256];
+    int n = snprintf(line, sizeof line, KLOG_WARNING "mqdisplay: %s\n", text);
+    if (n >= (int)sizeof line) n = sizeof line - 1;
+    if (write(klog, line, (size_t)n) < 0)
+        fprintf(stderr, "Kernel-Log: %s\n", strerror(errno));
+}

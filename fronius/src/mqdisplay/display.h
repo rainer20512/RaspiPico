@@ -1,0 +1,152 @@
+/*******************************************************************************
+ * @file    display.h
+ * @brief   Schickt Werte als Datenpunkte an die Pico-Displays.
+ *
+ * Welche Werte ein Display bekommt, bestimmt die <datapointlist> der
+ * XML-Datei, die auf dem Pico geladen ist: Der Name eines Datenpunkts muss
+ * gleich dem DisplayName in [Identifiers] sein (Gross-/Kleinschreibung
+ * zaehlt, max. 15 Zeichen). Gesendet wird genau das, was in der cfg steht:
+ *
+ * - Text (z.B. property="caption"): der mit FormatStr formatierte Wert,
+ *   max. 15 Zeichen
+ * - ganze Zahl (z.B. property="curval") und Farbe (GUI_RGB888, 0xRRGGBB):
+ *   das Ergebnis der Umrechnung, ohne Umrechnung der ganzzahlige Teil. Mit
+ *   scalefactor=2 wird aus 0.576 die Zahl 58, im Label passt dazu
+ *   scaler="-2" formatstr="%d.%02d".
+ * - Passt es nicht zusammen, wird nichts gesendet, sondern der Grund auf
+ *   stderr gemeldet: FormatStr bei einer Zahl oder Farbe, keine Zahl, Wert
+ *   ausserhalb des Datentyps.
+ *
+ * Jeder Pico wird fuer sich behandelt, ein fehlender haelt die anderen nicht
+ * auf. Das Layout laedt mqdisplay nicht selbst.
+ *
+ * Alle Werte werden einmal gesendet, wenn ein Display bereit wird: beim
+ * Programmstart, nach einem Reset des Pico, sobald das Layout wieder da ist,
+ * und nach einem Ausfall. Danach gehen nur geaenderte Werte hinaus. Damit ein
+ * Reset auch auffaellt, wenn sich kein Wert aendert, wird spaetestens alle
+ * DISP_CHECK_S Sekunden die Liste der Datenpunkte gelesen.
+*******************************************************************************/
+#ifndef MQD_DISPLAY_H
+#define MQD_DISPLAY_H
+
+#include "pico_i2c.h"
+
+#define DISP_MAX        8       /**< Maximale Anzahl Displays           */
+#define DISP_MAX_NAME   32      /**< Maximale Laenge eines Displaynamens */
+#define DISP_CHECK_S    5       /**< spaetestens so oft den Pico pruefen, in s */
+
+/** Ein Display aus der cfg-Datei, Abschnitt [Display <Name>]. */
+typedef struct {
+    char name[DISP_MAX_NAME];   /**< Name fuer Meldungen        */
+    int  address;               /**< I2C-Adresse, 0 = fehlt     */
+} DisplayCfg;
+
+/** Zustand eines Displays. */
+typedef enum {
+    DISP_NEW,                   /**< noch nicht angesprochen            */
+    DISP_OFFLINE,               /**< antwortet nicht                    */
+    DISP_OLD_FIRMWARE,          /**< kennt "Datenpunkt setzen" nicht    */
+    DISP_NO_LAYOUT,             /**< meldet 0 Datenpunkte               */
+    DISP_READY                  /**< bekommt Werte                      */
+} DisplayState;
+
+/** Zuletzt gesendeter Wert eines Datenpunkts. */
+typedef struct {
+    int     valid;                      /**< 1 wenn schon gesendet */
+    int32_t number;                     /**< Zahl                  */
+    char    text[PICO_TEXT_MAX + 1];    /**< Text                  */
+} SentValue;
+
+/** Ein Display zur Laufzeit. */
+typedef struct {
+    const DisplayCfg *cfg;              /**< Name und Adresse            */
+    DisplayState state;                 /**< Zustand                     */
+    int          pending;               /**< Werte haben sich geaendert  */
+    int          backoff;               /**< Pause bis zum naechsten Versuch in s */
+    long long    next_try;              /**< fruehester naechster Versuch in ms   */
+    long long    last_check;            /**< zuletzt angesprochen in ms  */
+    int          count;                 /**< Anzahl Datenpunkte          */
+    PicoDp       dps[PICO_MAX_DPS];     /**< Datenpunkte des Pico        */
+    SentValue    sent[PICO_MAX_DPS];    /**< zuletzt gesendete Werte     */
+    const char  *error[PICO_MAX_DPS];   /**< gemeldeter Fehler, NULL = keiner */
+    int          known_count;           /**< Anzahl in known             */
+    PicoDp       known[PICO_MAX_DPS];   /**< letzte nicht leere Liste, bleibt
+                                             bei Ausfall oder Reset des Pico */
+} Display;
+
+/** Sucht zu einem DisplayName FormatStr und Wert; 0 = kein Wert.
+    raw ist das Ergebnis der Umrechnung, ohne Umrechnung der Rohwert. */
+typedef int (*DisplayLookup)(void *user, const char *display_name,
+                             const char **format, const char **raw);
+
+/** Alle Displays. */
+typedef struct {
+    PicoBus       bus;                  /**< I2C-Bus                          */
+    int           bus_reported;         /**< belegter Bus wurde schon gemeldet */
+    DisplayLookup lookup;               /**< liefert die Werte                */
+    void         *user;                 /**< wird an lookup uebergeben        */
+    int           count;                /**< Anzahl Displays                  */
+    Display       items[DISP_MAX];      /**< Displays                         */
+} Displays;
+
+/*******************************************************************************
+ * @brief   Bereitet die Displays vor. Der Bus muss danach mit pico_open()
+ *          geoeffnet werden.
+ * @param   d        Ergebnis
+ * @param   cfg      Displays aus der cfg-Datei (muss gueltig bleiben)
+ * @param   count    Anzahl
+ * @param   lookup   liefert die Werte
+ * @param   user     wird an lookup uebergeben
+*******************************************************************************/
+void displays_init(Displays *d, const DisplayCfg *cfg, int count, DisplayLookup lookup,
+                   void *user);
+
+/*******************************************************************************
+ * @brief   Merkt vor, dass sich Werte geaendert haben.
+ * @param   d  Displays
+*******************************************************************************/
+void displays_notify(Displays *d);
+
+/*******************************************************************************
+ * @brief   Sendet faellige Werte. Regelmaessig aufrufen; ist nichts faellig,
+ *          kehrt die Funktion sofort zurueck.
+ * @param   d  Displays
+*******************************************************************************/
+void displays_service(Displays *d);
+
+/*******************************************************************************
+ * @brief   Sagt, ob ein DisplayName auf den Displays vorkommt. Es gilt die
+ *          zuletzt gelesene Liste, auch wenn ein Pico ausfaellt.
+ * @param   d     Displays
+ * @param   name  DisplayName
+ * @return  1 wenn es einen Datenpunkt mit diesem Namen gibt, sonst 0
+*******************************************************************************/
+int displays_has(const Displays *d, const char *name);
+
+/*******************************************************************************
+ * @brief   Liefert den Wert so, wie ihn die Datenpunkte mit diesem Namen
+ *          bekommen, als Text: Zahlen dezimal, Farben als 0x%06x, Texte
+ *          unveraendert, sonst "(wird nicht gesendet)". Gibt es den Namen mit mehreren Datentypen, stehen
+ *          die Werte durch " / " getrennt hintereinander.
+ * @param   d          Displays
+ * @param   name       DisplayName
+ * @param   format     FormatStr
+ * @param   raw        Wert als Text
+ * @param   out        Ergebnis
+ * @param   size       Groesse von out
+ * @return  1 bei Erfolg, 0 wenn es keinen Datenpunkt mit diesem Namen gibt
+*******************************************************************************/
+int displays_sent_text(const Displays *d, const char *name, const char *format, const char *raw,
+                       char *out, size_t size);
+
+/*******************************************************************************
+ * @brief   Liefert die Zahl, die ein Zahlen- oder Farb-Datenpunkt bekommt.
+ * @param   type       Datentyp PICO_T_...
+ * @param   format     FormatStr, muss leer sein
+ * @param   raw        Wert als Text, nur der ganzzahlige Teil zaehlt
+ * @param   out        Ergebnis
+ * @return  NULL bei Erfolg, sonst der Grund als Text
+*******************************************************************************/
+const char *display_number(int type, const char *format, const char *raw, int32_t *out);
+
+#endif /* MQD_DISPLAY_H */

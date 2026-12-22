@@ -1,0 +1,23 @@
+# systemd-Unit fuer frpoll (Beispiel, noch nicht installiert)
+#
+# Installieren:
+#   sudo cp frpoll.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now frpoll
+# Log ansehen:
+#   journalctl -u frpoll -f
+
+[Unit]
+Description=Fronius Smart Meter -> MQTT (frpoll)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=rainer
+WorkingDirectory=/home/rainer/fronius
+ExecStart=/home/rainer/fronius/frpoll -c /home/rainer/fronius/frpoll.cfg
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
