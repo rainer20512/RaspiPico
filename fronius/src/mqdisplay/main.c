@@ -17,9 +17,11 @@
  *     wiederholt, sobald der Schwung Nachrichten eines frpoll-Zyklus
  *     vorbei ist (MQD_QUIET_MS ohne neue Nachricht). Unveraenderte Werte
  *     loesen nichts aus.
- *  -# parallel dazu bekommen die Displays aus den Abschnitten [Display ...]
+ *  -# parallel dazu bekommen die Displays aus [I2C] (DeviceAddr)
  *     ihre Werte ueber I2C (siehe display.h). Das haengt nicht von der
- *     Auswahl fuer die Ausgabe ab. Ohne [Display ...] bleibt I2C unbenutzt.
+ *     Auswahl fuer die Ausgabe ab. Ohne DeviceAddr bleibt I2C unbenutzt.
+ *  -# meldet i2csetup ein geladenes Layout, bekommt dieses Display alle
+ *     Werte neu (siehe pico_notify.h)
  *  -# kommt WATCH_STALL_S lang kein neuer Wert, Meldung auf stderr und im
  *     Kernel-Log, danach regelmaessig wieder (siehe watch.h)
  *  -# bis SIGINT/SIGTERM; mit -1 nur eine Ausgabe
@@ -38,6 +40,7 @@
 #include "instance.h"
 #include "mqd_cfg.h"
 #include "mqtt.h"
+#include "pico_notify.h"
 #include "valfmt.h"
 #include "watch.h"
 
@@ -487,7 +490,7 @@ int main(int argc, char **argv)
     st.show = opt.show;
     st.displays = &displays;
 
-    int klog = -1;
+    int klog = -1, notify = -1;
     if (!opt.once) {
         klog = watch_open_klog();
         if (klog < 0)
@@ -500,6 +503,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "/dev/i2c-%d: %s\n", cfg.i2c_bus, strerror(errno));
         return 1;
     }
+
+    if (cfg.display_count > 0 && !opt.once && (notify = pico_notify_open()) < 0)
+        fprintf(stderr, "Nachrichten von i2csetup: %s\n", strerror(errno));
 
     MqttClient *mq = mqtt_open(cfg.mqtt_host, cfg.mqtt_port, cfg.client_id, cfg.keepalive, NULL);
     if (!mq) return 1;
@@ -541,6 +547,8 @@ int main(int argc, char **argv)
             st.changed = 0;
             displays_notify(&displays);
         }
+        for (int bus, addr; pico_notify_receive(notify, &bus, &addr); )
+            if (bus == cfg.i2c_bus) displays_reload(&displays, addr);
         displays_service(&displays);
         check_stall(&st, connected, klog);
     }

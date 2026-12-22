@@ -22,7 +22,7 @@
  *
  * Alle Werte werden einmal gesendet, wenn ein Display bereit wird: beim
  * Programmstart, nach einem Reset des Pico, sobald das Layout wieder da ist,
- * und nach einem Ausfall. Danach gehen nur geaenderte Werte hinaus. Damit ein
+ * nach einem Ausfall und wenn i2csetup ein Layout geladen hat. Danach gehen nur geaenderte Werte hinaus. Damit ein
  * Reset auch auffaellt, wenn sich kein Wert aendert, wird spaetestens alle
  * DISP_CHECK_S Sekunden die Liste der Datenpunkte gelesen.
 *******************************************************************************/
@@ -31,14 +31,15 @@
 
 #include "pico_i2c.h"
 
-#define DISP_MAX        8       /**< Maximale Anzahl Displays           */
+#define DISP_MAX        117     /**< Maximale Anzahl Displays: eines je
+                                     erlaubter I2C-Adresse (0x03..0x77)  */
 #define DISP_MAX_NAME   32      /**< Maximale Laenge eines Displaynamens */
 #define DISP_CHECK_S    5       /**< spaetestens so oft den Pico pruefen, in s */
 
-/** Ein Display aus der cfg-Datei, Abschnitt [Display <Name>]. */
+/** Ein Display aus der cfg-Datei, Zeile "DeviceID=..., ..." in [I2C]. */
 typedef struct {
     char name[DISP_MAX_NAME];   /**< Name fuer Meldungen        */
-    int  address;               /**< I2C-Adresse, 0 = fehlt     */
+    int  address;               /**< I2C-Adresse                */
 } DisplayCfg;
 
 /** Zustand eines Displays. */
@@ -106,6 +107,14 @@ void displays_init(Displays *d, const DisplayCfg *cfg, int count, DisplayLookup 
  * @param   d  Displays
 *******************************************************************************/
 void displays_notify(Displays *d);
+
+/*******************************************************************************
+ * @brief   Behandelt ein Display wie beim Programmstart, weil sein Layout neu
+ *          geladen wurde: Datenpunkte neu lesen und alle Werte senden.
+ * @param   d     Displays
+ * @param   addr  7-Bit-Adresse, unbekannte werden ignoriert
+*******************************************************************************/
+void displays_reload(Displays *d, int addr);
 
 /*******************************************************************************
  * @brief   Sendet faellige Werte. Regelmaessig aufrufen; ist nichts faellig,

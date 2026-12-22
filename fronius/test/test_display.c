@@ -30,6 +30,7 @@ typedef struct {
 
 static Sim sims[2];             /**< simulierte Picos */
 static int failed;              /**< Anzahl Fehler    */
+static int noise;               /**< 1 = Uebertragung ist gestoert */
 
 /** Prueft eine Bedingung und meldet einen Fehler. */
 #define CHECK(c) do { if (!(c)) { failed++; printf("FEHLER Zeile %d: %s\n", __LINE__, #c); } } while (0)
@@ -69,8 +70,9 @@ static void set_dp(Sim *s, const uint8_t *p, int len)
 static int sim_write(void *ctx, int addr, const uint8_t *d, size_t len)
 {
     (void)ctx;
+    static int writes;
     Sim *s = find(addr);
-    if (!s) return -1;
+    if (!s || (noise && ++writes % 7 == 0)) return -1;
     CHECK(len >= 2 && d[0] == len - 2);
     s->header_read = 0;
     s->out[0] = s->out[1] = 0;
@@ -118,7 +120,17 @@ static int sim_read(void *ctx, int addr, uint8_t *d, size_t len)
     Sim *s = find(addr);
     if (!s) return -1;
     if (!s->header_read) { CHECK(len == 2); s->header_read = 1; memcpy(d, s->out, 2); }
-    else { CHECK(len == s->out[0]); memcpy(d, s->out + 2, len); }
+    else {
+        static int reads;
+        CHECK(len == s->out[0]);
+        memcpy(d, s->out + 2, len);
+        /* die beiden am echten Bus beobachteten Fehler: Bit 7 gesetzt; ein Bit
+           verschoben und danach nur noch 0xff */
+        if (noise && ++reads % 3 == 0) {
+            if (reads % 2) d[0] |= 0x80;
+            else { d[0] = d[0] >> 1 | 0x80; memset(d + 1, 0xff, len - 1); }
+        }
+    }
     return 0;
 }
 
@@ -229,6 +241,15 @@ int main(void)
     displays_service(&d);
     CHECK(d.items[0].state == DISP_READY && sims[0].sets == 7);
 
+    /* i2csetup hat dasselbe Layout neu geladen: sofort alle Werte senden */
+    displays_reload(&d, 0x77);
+    displays_service(&d);
+    CHECK(sims[0].sets == 7);
+    displays_reload(&d, 0x24);
+    displays_service(&d);
+    CHECK(d.items[0].state == DISP_READY && sims[0].sets == 10);
+    sims[0].sets = 7;
+
     /* neues Layout mit anderen IDs, ohne dass es gemeldet wird */
     sims[0].count = 0;
     add_dp(&sims[0], 1, PICO_T_STRING, "I2");
@@ -312,6 +333,24 @@ int main(void)
     d.items[0].next_try = 0;
     displays_service(&d);
     CHECK(!displays_has(&d, "F") && displays_has(&d, "I2"));
+
+    /* gestoerter Bus: jede dritte Antwort verfaelscht, jedes siebte Paket weg.
+       Alle Werte kommen trotzdem an, kein Display faellt aus. */
+    sims[0].count = 0;
+    add_dp(&sims[0], 1, PICO_T_INT32, "I2");
+    add_dp(&sims[0], 2, PICO_T_STRING, "P");
+    noise = 1;
+    for (int i = 0; i < 40; i++) {
+        char raw[8];
+        snprintf(raw, sizeof raw, "%d", 100 + i);
+        values[1].raw = raw;
+        if (i % 10 == 0) displays_reload(&d, 0x24);
+        displays_notify(&d);
+        displays_service(&d);
+        CHECK(d.items[0].state == DISP_READY && d.items[1].state == DISP_READY);
+        CHECK(d.items[0].count == 2 && strcmp(sims[0].value[0], raw) == 0);
+    }
+    noise = 0;
 
     /* dauerhaft BUSY */
     sims[1].busy = 1000000;

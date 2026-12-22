@@ -20,6 +20,10 @@
 #define KERNEL_TIMEOUT  50      /**< Timeout des I2C-Treibers in 10 ms      */
 #define POLL_MS         10      /**< Abstand der Statusabfragen             */
 #define RETRY_MS        50      /**< Pause vor einer Wiederholung           */
+#define TRIES           4       /**< so oft wird eine Uebertragung versucht */
+#define DATA_PAUSE_MS   1       /**< Pause zwischen Kopf und Daten: ohne sie kam
+                                     am 22.12.2026 rund jedes 100. erste
+                                     Datenbyte verfaelscht an, siehe PROJEKT.md */
 
 /*******************************************************************************
  * @brief   Wartet eine Anzahl Millisekunden.
@@ -94,6 +98,25 @@ static int send_packet(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *paylo
 }
 
 /*******************************************************************************
+ * @brief   Wie send_packet(), bei einem Fehler bis zu TRIES Mal.
+ * @param   bus      Bus
+ * @param   addr     7-Bit-Adresse
+ * @param   cmd      Kommando
+ * @param   payload  Nutzdaten, darf bei len 0 NULL sein
+ * @param   len      Laenge der Nutzdaten
+ * @return  PICO_OK oder PICO_ERR_IO
+*******************************************************************************/
+static int send_retry(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *payload, size_t len)
+{
+    int rc = send_packet(bus, addr, cmd, payload, len);
+    for (int i = 1; rc != PICO_OK && i < TRIES; i++) {
+        sleep_ms(RETRY_MS);
+        rc = send_packet(bus, addr, cmd, payload, len);
+    }
+    return rc;
+}
+
+/*******************************************************************************
  * @brief   Schickt ein Kommando und liest die binaere Antwort.
  * @param   bus      Bus
  * @param   addr     7-Bit-Adresse
@@ -112,12 +135,15 @@ static int query(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *payload, si
     if (bus->io->read(bus->ctx, addr, head, sizeof head) != 0) return PICO_ERR_IO;
     if (!(head[1] & PICO_FLAG_HASDATA) || head[0] == 0 || head[0] > SLAVE_MAX)
         return PICO_ERR_PROTO;
+    sleep_ms(DATA_PAUSE_MS);
     if (bus->io->read(bus->ctx, addr, answer, head[0]) != 0) return PICO_ERR_IO;
     return head[0];
 }
 
 /*******************************************************************************
- * @brief   Wie query(), prueft die Laenge und wiederholt einmal.
+ * @brief   Wie query(), prueft die Laenge und fragt so lange, bis zwei
+ *          Antworten hintereinander gleich sind. Das Protokoll hat keine
+ *          Pruefsumme, eine verfaelschte Antwort faellt nur so auf.
  * @param   bus      Bus
  * @param   addr     7-Bit-Adresse
  * @param   cmd      Kommando ohne Nutzdaten
@@ -127,12 +153,19 @@ static int query(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *payload, si
 *******************************************************************************/
 static int query_fixed(PicoBus *bus, int addr, uint8_t cmd, uint8_t *answer, int expect)
 {
-    int rc = PICO_ERR_IO;
-    for (int attempt = 0; attempt < 2; attempt++) {
-        if (attempt) sleep_ms(RETRY_MS);
+    uint8_t last[SLAVE_MAX];
+    int rc = PICO_ERR_IO, have_last = 0, errors = 0;
+    for (int i = 0; i < 2 * TRIES && errors < TRIES; i++) {
         rc = query(bus, addr, cmd, NULL, 0, answer);
-        if (rc == expect) return PICO_OK;
-        if (rc >= 0) rc = PICO_ERR_PROTO;
+        if (rc != expect) {
+            if (rc >= 0) rc = PICO_ERR_PROTO;
+            if (++errors < TRIES) sleep_ms(RETRY_MS);
+            continue;
+        }
+        if (have_last && memcmp(last, answer, (size_t)expect) == 0) return PICO_OK;
+        memcpy(last, answer, (size_t)expect);
+        have_last = 1;
+        rc = PICO_ERR_PROTO;
     }
     return rc;
 }
@@ -210,6 +243,7 @@ static int poll_status(PicoBus *bus, int addr, uint8_t *flags, PicoTextCb cb, vo
     *flags = head[1];
     if ((head[1] & PICO_FLAG_HASDATA) && head[0]) {
         char text[SLAVE_MAX + 1];
+        sleep_ms(DATA_PAUSE_MS);
         if (bus->io->read(bus->ctx, addr, (uint8_t *)text, head[0]) != 0) return PICO_ERR_IO;
         text[head[0]] = '\0';
         if (cb) cb(user, text);
@@ -229,7 +263,7 @@ int pico_wait_idle(PicoBus *bus, int addr, int timeout_ms, PicoTextCb cb, void *
         uint8_t flags = 0;
         int rc = poll_status(bus, addr, &flags, cb, user);
         if (rc != PICO_OK) {
-            if (++errors >= 2) return rc;       /* eine Wiederholung */
+            if (++errors >= TRIES) return rc;
             sleep_ms(RETRY_MS);
             continue;
         }
@@ -250,6 +284,34 @@ int pico_get_version(PicoBus *bus, int addr, int *version)
     int rc = query_fixed(bus, addr, PICO_CMD_QRY_VERSION, a, 2);
     if (rc == PICO_OK) *version = get_u16(a);
     return rc;
+}
+
+/*******************************************************************************
+ * @brief   Prueft, ob die Firmware passt.
+ * @see     pico_i2c.h
+*******************************************************************************/
+int pico_version_ok(int version)
+{
+    return version >= PICO_MIN_VERSION &&
+           PICO_VER_MAJOR(version) == PICO_VER_MAJOR(PICO_MIN_VERSION);
+}
+
+/*******************************************************************************
+ * @brief   Setzt den XML-Parser zurueck.
+ * @see     pico_i2c.h
+*******************************************************************************/
+int pico_reset_parser(PicoBus *bus, int addr)
+{
+    return send_retry(bus, addr, PICO_CMD_PARSER_RESET, NULL, 0);
+}
+
+/*******************************************************************************
+ * @brief   Schickt ein Stueck Text an den XML-Parser.
+ * @see     pico_i2c.h
+*******************************************************************************/
+int pico_send_xml(PicoBus *bus, int addr, const char *text, size_t len)
+{
+    return send_retry(bus, addr, PICO_CMD_RAW_DATA, (const uint8_t *)text, len);
 }
 
 /*******************************************************************************
@@ -296,7 +358,7 @@ int pico_get_dps(PicoBus *bus, int addr, PicoDp *dps, int max)
     for (int i = 0; i < total; i += per_transfer) {
         int n = total - i < per_transfer ? total - i : per_transfer;
         rc = get_block(bus, addr, i, n, dps + i);
-        if (rc != PICO_OK) {
+        for (int k = 1; rc != PICO_OK && k < TRIES; k++) {
             sleep_ms(RETRY_MS);
             rc = get_block(bus, addr, i, n, dps + i);
         }
@@ -306,7 +368,7 @@ int pico_get_dps(PicoBus *bus, int addr, PicoDp *dps, int max)
 }
 
 /*******************************************************************************
- * @brief   Schickt PICO_CMD_SET_DP, bei einem Fehler ein zweites Mal.
+ * @brief   Schickt PICO_CMD_SET_DP, bei einem Fehler noch einmal.
  * @param   bus   Bus
  * @param   addr  7-Bit-Adresse
  * @param   id    ID des Datenpunkts
@@ -319,12 +381,7 @@ static int set_dp(PicoBus *bus, int addr, uint16_t id, uint8_t type, const void 
 {
     uint8_t p[4 + PICO_TEXT_MAX] = { (uint8_t)id, (uint8_t)(id >> 8), type, (uint8_t)len };
     memcpy(p + 4, data, len);
-    int rc = send_packet(bus, addr, PICO_CMD_SET_DP, p, 4 + len);
-    if (rc != PICO_OK) {
-        sleep_ms(RETRY_MS);
-        rc = send_packet(bus, addr, PICO_CMD_SET_DP, p, 4 + len);
-    }
-    return rc;
+    return send_retry(bus, addr, PICO_CMD_SET_DP, p, 4 + len);
 }
 
 /*******************************************************************************

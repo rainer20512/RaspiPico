@@ -16,9 +16,10 @@
  *
  * [I2C]
  * Bus = 1                          ; /dev/i2c-1
- *
- * [Display Strom]                  ; ein Abschnitt je Pico-Display
- * Address = 0x24                   ; auch dezimal: 36
+ * ; eine Zeile je Pico-Display. Wichtig ist nur DeviceAddr (auch dezimal),
+ * ; DeviceName steht in Meldungen, DeviceID ist rein informativ.
+ * DeviceID=1, DeviceName=ObenLinks,  DeviceAddr=0x77
+ * DeviceID=2, DeviceName=ObenRechts, DeviceAddr=0x20
  *
  * [Identifiers]
  * ; <ID>, <FroniusName>, <FormatStr>, <DisplayName>, <Umrechnung>
@@ -50,7 +51,7 @@ typedef struct {
     char      client_id[MQD_MAX_ID];        /**< [MQTT] ClientId          */
     int       keepalive;                    /**< [MQTT] Keepalive in s    */
     int        i2c_bus;                     /**< [I2C] Bus                */
-    DisplayCfg displays[DISP_MAX];          /**< [Display ...]            */
+    DisplayCfg displays[DISP_MAX];          /**< [I2C] DeviceAddr         */
     int        display_count;               /**< Anzahl Displays          */
     IdList    ids;                          /**< [Identifiers]            */
 } MqdConfig;

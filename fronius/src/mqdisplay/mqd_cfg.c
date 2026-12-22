@@ -159,23 +159,21 @@ static int ignore_refresh(void *t, const char *value)
 }
 
 /*******************************************************************************
- * @brief   [Display ...] Address: I2C-Adresse, dezimal oder hexadezimal mit
- *          0x (0x03..0x77).
- * @param   t      DisplayCfg
+ * @brief   DeviceAddr: I2C-Adresse, dezimal oder hexadezimal mit 0x
+ *          (0x03..0x77).
  * @param   value  Wert
+ * @param   out    Ergebnis
  * @return  0 bei Erfolg, -1 bei ungueltigem Wert
 *******************************************************************************/
-static int set_address(void *t, const char *value)
+static int parse_address(const char *value, int *out)
 {
-    DisplayCfg *d = t;
     char *end;
     int hex = value[0] == '0' && (value[1] == 'x' || value[1] == 'X');
     long v = strtol(value, &end, hex ? 16 : 10);
     if (end == value || *end != '\0' || v < 0x03 || v > 0x77) return -1;
-    d->address = (int)v;
+    *out = (int)v;
     return 0;
 }
-
 /** Alle bekannten Schluessel. */
 static const IniKey keys[] = {
     { "Settings", "WantedIDs",          set_wanted_ids   },
@@ -190,48 +188,55 @@ static const IniKey keys[] = {
     /* neue Einstellungen hier eintragen */
 };
 
-/** Schluessel in [Display ...]. */
-static const IniKey display_keys[] = {
-    { "Display", "Address", set_address },
-};
-
 /*******************************************************************************
- * @brief   Liefert den Displaynamen aus einer Ueberschrift "Display <Name>".
- * @param   section  Abschnitt
- * @return  Name oder NULL, wenn es kein Display-Abschnitt ist
-*******************************************************************************/
-static const char *display_name(const char *section)
-{
-    if (strncasecmp(section, "Display", 7) != 0) return NULL;
-    const char *p = section + 7;
-    if (!isspace((unsigned char)*p)) return NULL;
-    while (isspace((unsigned char)*p)) p++;
-    return *p ? p : NULL;
-}
-
-/*******************************************************************************
- * @brief   Sucht ein Display oder legt es an.
+ * @brief   Liest eine Geraetezeile in [I2C]:
+ *          DeviceID=<ID>, DeviceName=<Name>, DeviceAddr=<Adresse>
+ *          Die Reihenfolge ist egal, nur DeviceAddr muss vorhanden sein.
  * @param   c       Konfiguration
- * @param   name    Name
+ * @param   line    Zeile, wird veraendert
  * @param   path    Dateiname fuer Fehlermeldungen
  * @param   lineno  Zeilennummer fuer Fehlermeldungen
- * @return  Display oder NULL, wenn es zu viele sind
+ * @return  0 bei Erfolg, -1 bei Fehler
 *******************************************************************************/
-static DisplayCfg *get_display(MqdConfig *c, const char *name, const char *path, int lineno)
+static int add_device(MqdConfig *c, char *line, const char *path, int lineno)
 {
-    char key[DISP_MAX_NAME];
-    snprintf(key, sizeof key, "%s", name);
-    for (int i = 0; i < c->display_count; i++)
-        if (strcmp(c->displays[i].name, key) == 0) return &c->displays[i];
-    if (c->display_count >= DISP_MAX) {
-        fprintf(stderr, "%s:%d: zu viele Displays (max. %d)\n", path, lineno, DISP_MAX);
-        return NULL;
+    DisplayCfg d = { "ohne Namen", 0 };
+    char *save;
+    for (char *part = strtok_r(line, ",", &save); part; part = strtok_r(NULL, ",", &save)) {
+        char *eq = strchr(part, '=');
+        if (eq) *eq = '\0';
+        const char *key = ini_trim(part), *value = eq ? ini_trim(eq + 1) : "";
+        if (!eq) {
+            fprintf(stderr, "%s:%d: '=' erwartet nach '%s'\n", path, lineno, key);
+            return -1;
+        }
+        if (strcasecmp(key, "DeviceAddr") == 0) {
+            if (d.address || parse_address(value, &d.address) != 0) {
+                fprintf(stderr, "%s:%d: DeviceAddr '%s' ist ungueltig oder doppelt (erlaubt: 0x03 bis 0x77)\n",
+                        path, lineno, value);
+                return -1;
+            }
+        } else if (strcasecmp(key, "DeviceName") == 0) {
+            if (*value) snprintf(d.name, sizeof d.name, "%s", value);
+        } else if (strcasecmp(key, "DeviceID") != 0) {      /* DeviceID ist nur Information */
+            fprintf(stderr, "%s:%d: unbekannte Angabe '%s', erlaubt: DeviceID, DeviceName, DeviceAddr\n",
+                    path, lineno, key);
+            return -1;
+        }
     }
-    DisplayCfg *d = &c->displays[c->display_count++];
-    snprintf(d->name, sizeof d->name, "%s", key);
-    return d;
+    if (d.address == 0) {
+        fprintf(stderr, "%s:%d: DeviceAddr fehlt\n", path, lineno);
+        return -1;
+    }
+    for (int i = 0; i < c->display_count; i++)
+        if (c->displays[i].address == d.address) {
+            fprintf(stderr, "%s:%d: DeviceAddr 0x%02x gibt es schon (%s)\n", path, lineno,
+                    d.address, c->displays[i].name);
+            return -1;
+        }
+    c->displays[c->display_count++] = d;    /* Platz reicht fuer jede Adresse */
+    return 0;
 }
-
 /*******************************************************************************
  * @brief   Zeilen-Handler: bekannte Abschnitte auswerten, [Identifiers]
  *          ueberspringen (liest idfile_load), andere Abschnitte einmal
@@ -248,17 +253,11 @@ static int handle_line(void *user, const char *section, char *line, const char *
     static char warned[64] = "";
 
     if (strcasecmp(section, ID_SECTION) == 0) return 0;
+    if (strcasecmp(section, "I2C") == 0 && strncasecmp(line, "Device", 6) == 0)
+        return add_device(user, line, path, lineno);
     if (strcasecmp(section, "Settings") == 0 || strcasecmp(section, "MQTT") == 0 ||
         strcasecmp(section, "I2C") == 0)
         return ini_apply_key(keys, sizeof keys / sizeof keys[0], user, section, line, path, lineno);
-
-    const char *name = display_name(section);
-    if (name) {
-        DisplayCfg *d = get_display(user, name, path, lineno);
-        if (!d) return -1;
-        return ini_apply_key(display_keys, sizeof display_keys / sizeof display_keys[0], d,
-                             "Display", line, path, lineno);
-    }
 
     if (strcmp(warned, section) != 0) {
         fprintf(stderr, "%s:%d: Abschnitt [%s] wird von mqdisplay ignoriert\n", path, lineno, section);
@@ -312,30 +311,6 @@ static int check_conversions(const char *path, const IdList *ids)
 }
 
 /*******************************************************************************
- * @brief   Prueft, ob jede Displayadresse vorhanden und eindeutig ist.
- * @param   path  Dateiname fuer die Meldung
- * @param   cfg   Konfiguration
- * @return  0 bei Erfolg, -1 bei Fehler
-*******************************************************************************/
-static int check_displays(const char *path, const MqdConfig *cfg)
-{
-    for (int i = 0; i < cfg->display_count; i++) {
-        const DisplayCfg *d = &cfg->displays[i];
-        if (d->address == 0) {
-            fprintf(stderr, "%s: [Display %s] hat keine Address\n", path, d->name);
-            return -1;
-        }
-        for (int j = 0; j < i; j++)
-            if (cfg->displays[j].address == d->address) {
-                fprintf(stderr, "%s: [Display %s] und [Display %s] haben dieselbe Address\n",
-                        path, cfg->displays[j].name, d->name);
-                return -1;
-            }
-    }
-    return 0;
-}
-
-/*******************************************************************************
  * @brief   Setzt die Standardwerte.
  * @see     mqd_cfg.h
 *******************************************************************************/
@@ -373,6 +348,5 @@ int mqd_cfg_load(const char *path, MqdConfig *cfg, int required)
         fprintf(stderr, "%s: [Identifiers] fehlt oder ist leer (anlegen mit: frpoll -w %s)\n",
                 path, path);
     check_formats(path, &cfg->ids);
-    if (check_conversions(path, &cfg->ids) != 0) return -1;
-    return check_displays(path, cfg);
+    return check_conversions(path, &cfg->ids);
 }

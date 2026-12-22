@@ -36,11 +36,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#define PICO_CMD_PARSER_RESET 0x10  /**< XML-Parser zuruecksetzen         */
 #define PICO_CMD_QRY_STATUS   0x11  /**< Status abfragen                  */
 #define PICO_CMD_QRY_VERSION  0x20  /**< Version abfragen                 */
 #define PICO_CMD_QRY_DPINFO   0x21  /**< Anzahl der Datenpunkte abfragen  */
 #define PICO_CMD_GET_DP       0x22  /**< Beschreibung von Datenpunkten    */
 #define PICO_CMD_SET_DP       0x23  /**< Datenpunkt setzen (ab Slave 1.2) */
+#define PICO_CMD_RAW_DATA     0x55  /**< Text fuer den XML-Parser         */
 
 #define PICO_FLAG_BUSY        0x01  /**< Slave ist beschaeftigt           */
 #define PICO_FLAG_HASDATA     0x02  /**< Slave hat Daten                  */
@@ -54,6 +56,9 @@
 #define PICO_VER_MAJOR(v)     ((v) >> 10)           /**< Hauptversion  */
 #define PICO_VER_MINOR(v)     (((v) >> 5) & 0x1f)   /**< Unterversion  */
 #define PICO_VER_BUILD(v)     ((v) & 0x1f)          /**< Build         */
+
+/** Aelteste passende Firmware, sie kennt als erste "Datenpunkt setzen". */
+#define PICO_MIN_VERSION      PICO_VERSION(1, 2, 0)
 
 /** Rueckgabewerte. */
 enum {
@@ -139,6 +144,33 @@ int pico_wait_idle(PicoBus *bus, int addr, int timeout_ms, PicoTextCb cb, void *
  * @return  PICO_OK oder PICO_ERR_...
 *******************************************************************************/
 int pico_get_version(PicoBus *bus, int addr, int *version);
+
+/*******************************************************************************
+ * @brief   Prueft, ob die Firmware passt.
+ * @param   version  Version aus pico_get_version()
+ * @return  1 ab PICO_MIN_VERSION mit gleicher Hauptversion, sonst 0
+*******************************************************************************/
+int pico_version_ok(int version);
+
+/*******************************************************************************
+ * @brief   Setzt den XML-Parser zurueck. Der Pico ist danach BUSY, bis das
+ *          erledigt ist. Das Layout auf dem Display bleibt.
+ * @param   bus   Bus
+ * @param   addr  7-Bit-Adresse
+ * @return  PICO_OK oder PICO_ERR_IO
+*******************************************************************************/
+int pico_reset_parser(PicoBus *bus, int addr);
+
+/*******************************************************************************
+ * @brief   Schickt ein Stueck Text an den XML-Parser. Der Pico muss bereit
+ *          sein.
+ * @param   bus   Bus
+ * @param   addr  7-Bit-Adresse
+ * @param   text  Text ohne das Zeichen 0x04
+ * @param   len   Laenge, 1 bis 64
+ * @return  PICO_OK oder PICO_ERR_IO
+*******************************************************************************/
+int pico_send_xml(PicoBus *bus, int addr, const char *text, size_t len);
 
 /*******************************************************************************
  * @brief   Liest die Liste der Datenpunkte. Der Pico muss bereit sein.

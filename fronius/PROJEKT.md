@@ -34,7 +34,7 @@ http://192.168.1.30/solar_api/v1/GetMeterRealtimeData.cgi?Scope=System
 ```
 Wechselrichter --HTTP--> frpoll (1.10) --MQTT--> mosquitto (1.10) --MQTT--> mqdisplay (1.66)
                                                             \--> weitere Abonnenten (z. B. MQTT Explorer)
-mqdisplay --I2C--> Pico-Display(s), Layout per XML-Datei vorher mit i2crunner geladen
+mqdisplay --I2C--> Pico-Display(s), Layout per XML-Datei mit i2csetup geladen
 ```
 
 ### MQTT-Topics
@@ -61,7 +61,8 @@ Mitlesen: `mosquitto_sub -h 192.168.1.10 -t 'fronius/meter/#' -v`
 ## Programme (C, Raspbian, `make`)
 
 Abhängigkeit: `libmosquitto-dev`. Jedes Programm hat ein eigenes Makefile. Auf dem PC heißen sie
-`Makefile.frpoll` und `Makefile.mqdisplay`, auf dem jeweiligen Pi liegt das passende als `Makefile`.
+`Makefile.frpoll` und `Makefile.mqdisplay` (baut auch i2csetup), auf dem jeweiligen Pi liegt das passende
+als `Makefile`.
 Bauen auf dem Pi: `make`, `make doc` (Doxygen nach `doc/`).
 
 `src/common/` wird von beiden Programmen benutzt und liegt auf beiden Pis: Änderungen auf dem PC
@@ -148,8 +149,8 @@ Keepalive = 60
 [I2C]
 Bus = 1                  ; /dev/i2c-1
 
-[Display Strom]          ; ein Abschnitt je Pico, Name frei wählbar
-Address = 0x24           ; I2C-Adresse, auch dezimal (36)
+DeviceID=1, DeviceName=ObenLinks,  DeviceAddr=0x77    ; eine Zeile je Pico
+DeviceID=2, DeviceName=ObenRechts, DeviceAddr=0x20
 
 [Identifiers]            ; erzeugt mit: frpoll -w mqdisplay.cfg
 ...
@@ -157,8 +158,14 @@ Address = 0x24           ; I2C-Adresse, auch dezimal (36)
 
 ### mqdisplay – Werte an Pico-Displays (I2C)
 
-- Ohne `[Display ...]` bleibt I2C unbenutzt. Die Anzeige auf stdout ist davon unabhängig.
-- mqdisplay fragt die Datenpunkte jedes Pico ab. Ein Datenpunkt bekommt den Wert des Eintrags in
+- Jeder Pico hat eine Zeile in `[I2C]` (Format vom Nutzer festgelegt, 22.12.2026). Wichtig ist nur `DeviceAddr`
+  (dezimal oder `0x`, 0x03 bis 0x77, jede nur einmal). `DeviceName` steht in den Meldungen, `DeviceID` ist rein
+  informativ, beide dürfen fehlen. Eine fehlerhafte Zeile beendet den Start. Die Anzahl ist nur durch die
+  möglichen Adressen begrenzt. Die früheren Abschnitte `[Display ...]` gibt es nicht mehr, sie werden ignoriert.
+- Ohne Gerätezeile bleibt I2C unbenutzt. Die Anzeige auf stdout ist davon unabhängig.
+- mqdisplay holt von jedem Pico die Datenpunktliste und schickt ihm genau die Werte, die er darin nennt.
+  Welche das sind, bestimmt also das XML: 0x77 zeigt mit `labeltest.xml` I1 bis I3, 0x20 mit
+  `labeltestV.xml` V1 bis V3. Ein Datenpunkt bekommt den Wert des Eintrags in
   `[Identifiers]`, dessen DisplayName genauso heißt (Groß-/Kleinschreibung zählt).
 - **Regel (Entscheidung vom 22.12.2026): Gesendet wird genau das, was in der cfg steht.** mqdisplay rechnet
   nichts abhängig vom Datentyp um. Die Regel steht auch als Kommentar oben in `mqdisplay.cfg` auf 1.66.
@@ -173,17 +180,44 @@ Address = 0x24           ; I2C-Adresse, auch dezimal (36)
   Pico, sobald das Layout wieder da ist, und nach einem Ausfall. Danach gehen nur geänderte Werte hinaus.
   `[I2C] Refresh` gibt es seit 22.12.2026 nicht mehr, ein vorhandener Eintrag wird ignoriert.
 - Damit ein Reset auch ohne neue Werte auffällt, liest mqdisplay spätestens alle 5 s die Liste der
-  Datenpunkte. Lädt jemand nach einem Reset dasselbe Layout schneller als dieser Abstand, bleibt das
-  unbemerkt und unveränderte Werte fehlen bis zu ihrer nächsten Änderung.
+  Datenpunkte. Lädt i2csetup ein Layout, meldet es das an mqdisplay (`pico_notify.c`, abstrakter
+  Unix-Socket), und alle Werte gehen sofort neu hinaus, auch bei unverändertem Layout.
 - Es wird nie ein Layout geladen. Fehlt es (0 Datenpunkte, z. B. nach einem Reset), wird das
   gemeldet und alle 5 s nachgesehen. Ist ein Pico nicht erreichbar, laufen die anderen weiter.
 - Voraussetzung ist Pico-Firmware ab Version 1.2 mit dem Kommando 0x23 „Datenpunkt setzen“
   (Format in `src/i2c/pico_i2c.h`), geflasht am 21.12.2026, Anzeige von I1 bis I3 am echten Pico vom Nutzer
   bestätigt. Bei älterer Firmware meldet
   mqdisplay das und sendet nichts.
-- i2crunner kennt die Bus-Sperre von mqdisplay nicht: mqdisplay beenden, bevor eine XML-Datei
-  geladen wird.
-- Test ohne Pico: `make test` (prüft auch die Umrechnung).
+- **Busfehler:** Das Protokoll hat keine Prüfsumme. Bei 100 kHz kam am 22.12.2026 an beiden Picos rund jedes
+  hundertste erste Datenbyte einer Antwort verfälscht an (Bit 7 gesetzt, oder ein Bit verschoben und danach nur
+  0xff). Der zuvor gelesene Kopf war nie betroffen, und beim Schreiben fiel kein Fehler auf. Das passt zum bekannten
+  Fehler des Raspi beim Clock-Stretching, weniger zu zufälligen Störungen durch das Kabel.
+  - `pico_i2c.c` wartet deshalb 1 ms zwischen Kopf und Daten, versucht jede Übertragung bis zu viermal und nimmt
+    Version und Anzahl der Datenpunkte erst an, wenn zwei Antworten hintereinander gleich sind.
+  - Messung über je 45 s und Pico: vorher 22 von 6631 Abfragen gescheitert, danach 0 von 3916.
+  - Meldungstexte des Pico können weiterhin verstümmelt sein (1 bis 3 von 1000), das ist nur Anzeige. Ein beim
+    Schreiben verfälschter Wert fiele nicht auf und stünde bis zur nächsten Änderung.
+- Ein nicht erreichbarer Pico kostet je Versuch rund 0,2 s, ein dauerhaft beschäftigter 2 s. Danach macht mqdisplay
+  bei ihm 5 bis 60 s Pause, die anderen laufen weiter. Hält ein Pico die Busleitungen fest, stehen alle.
+- Test ohne Pico: `make test` (prüft auch die Umrechnung und i2csetup).
+
+### i2csetup – Layout auf ein Pico-Display laden
+
+```
+i2csetup [-b bus] <adresse> [xml-datei]        z. B. ./i2csetup 0x77 ~/i2c/labeltest.xml
+```
+- Nachfolger des i2crunner (22.12.2026). Schickt nur den Inhalt der XML-Datei an den Pico, auch
+  `<datapointlist>` geht unverändert mit. Datenpunkte fragt es nicht ab, das macht mqdisplay.
+- Adresse dezimal oder mit `0x`, `-b` Nummer des I2C-Busses (Standard 1). Ohne Datei zeigt es nur die
+  Version der Firmware. Nötig ist 1.2 oder eine neuere 1.x.
+- mqdisplay darf dabei weiterlaufen. Beide sperren den Bus (`flock` auf `/dev/i2c-1`), i2csetup hält die
+  Sperre während des ganzen Ladens und wartet höchstens 15 s auf sie. mqdisplay meldet währenddessen
+  eventuell „I2C-Bus ist belegt, warte“.
+- Meldungen des Pico (z. B. `XML invalid value`) stehen auf stderr. Sie ändern den Rückgabewert nicht: 0 heißt,
+  dass alles übertragen wurde, 1 Übertragungsfehler oder falscher Aufruf.
+- Steht in der Startmeldung `LVGL V?`, hatte Core1 sich nach dem Reset noch nicht gemeldet. Am 22.12.2026
+  kamen dabei Fehler wie `invalid value: textfont`. Dann einfach noch einmal laden.
+- Der alte i2crunner liegt noch in `~/i2c`. Er kennt die Bus-Sperre nicht: mqdisplay vorher beenden.
 
 ### Abschnitt [Identifiers] (gemeinsames Format)
 
@@ -256,13 +290,15 @@ src/common/   meter.c/h   (HTTP-Abruf + JSON-Flattener, nur POSIX-Sockets)
               idfile.c/h  ([Identifiers] lesen/abgleichen/schreiben)
               mqtt.c/h    (libmosquitto-Hülle: publish, subscribe, Reconnect)
               valfmt.c/h  (FormatStr prüfen und anwenden)
-src/i2c/      pico_i2c.c/h (I2C-Protokoll zum Pico)
+src/i2c/      pico_i2c.c/h (I2C-Protokoll zum Pico), pico_notify.c/h (Meldung i2csetup an mqdisplay)
+src/i2csetup/ main.c, xmlsend.c/h (XML-Text senden)
 src/frpoll/   main.c, cmdline.c/h, frpoll_cfg.c/h
 src/mqdisplay/ main.c, cmdline.c/h, mqd_cfg.c/h, selection.c/h, display.c/h,
               convert.c/h (Umrechnung), instance.c/h (Sperre gegen doppelten Start),
               watch.c/h (Meldung, wenn keine neuen Werte kommen)
 test/         test_display.c (I2C-Ausgabe mit simulierten Picos), test_convert.c (Umrechnung),
-              test_watch.c (Meldung ohne neue Werte)
+              test_watch.c (Meldung ohne neue Werte), test_setup.c (i2csetup),
+              test_cfg.c (Gerätezeilen in [I2C])
 ```
 Konventionen: Doxygen-Kommentare (deutsch), Funktionsköpfe zwischen `/` + 79 `*` und
 79 `*` + `/` (je 80 Zeichen); Optionen und cfg-Schlüssel tabellengesteuert erweiterbar.
@@ -276,5 +312,6 @@ liegt noch in `~/fronius-meter` und `E:\GIT-Repos\RaspiPico\fronius-meter`.
 - Kommentare am Zeilenende in `[Identifiers]` erhalten; Kommentarzeilen länger als 127 Zeichen.
 - Optional: Benutzer/Passwort für mosquitto.
 - Optional: frpoll veröffentlicht nur geänderte Werte (derzeit vergleicht mqdisplay).
-- Displays später über die unique_id des Pico zuordnen statt über eine feste Adresse.
+- Seit 22.12.2026 leitet der Pico seine I2C-Adresse aus der unique_id ab (Core0 `main.c`, Changes 034). Das
+  vorhandene Display hat dadurch 0x77 statt vorher 0x24. Core0 gibt die Adresse beim Start auf seiner Konsole aus.
 - Seit 22.12.2026 lokal in Git (Repo RaspiPico, Ordner `fronius`). Nicht in ein öffentliches Repo pushen, die Dateien enthalten IP-Adressen des Heimnetzes.

@@ -15,9 +15,6 @@
 #define DISP_BACKOFF_MAX  60    /**< laengste Pause nach einem Fehler in s         */
 #define DISP_LAYOUT_WAIT  5     /**< Abstand der Nachfragen ohne Layout in s       */
 
-/** Erste Version, die "Datenpunkt setzen" kennt. */
-#define DISP_MIN_VERSION  PICO_VERSION(1, 2, 0)
-
 /*******************************************************************************
  * @brief   Aktuelle Zeit in Millisekunden (CLOCK_MONOTONIC).
  * @return  Zeit in ms
@@ -253,11 +250,11 @@ static void service_display(Displays *d, Display *dp)
     int n = read_datapoints(d, dp);
     if (n < 0) { handle_error(dp, n); return; }
 
-    if (dp->state != DISP_READY && version < DISP_MIN_VERSION) {
+    if (dp->state != DISP_READY && !pico_version_ok(version)) {
         char text[128];
-        snprintf(text, sizeof text, "Firmware %d.%d.%d kann keine Datenpunkte setzen, noetig ist %d.%d",
+        snprintf(text, sizeof text, "Firmware %d.%d.%d passt nicht, noetig ist %d.%d",
                  PICO_VER_MAJOR(version), PICO_VER_MINOR(version), PICO_VER_BUILD(version),
-                 PICO_VER_MAJOR(DISP_MIN_VERSION), PICO_VER_MINOR(DISP_MIN_VERSION));
+                 PICO_VER_MAJOR(PICO_MIN_VERSION), PICO_VER_MINOR(PICO_MIN_VERSION));
         set_state(dp, DISP_OLD_FIRMWARE, text);
         back_off(dp);
         return;
@@ -302,6 +299,22 @@ void displays_init(Displays *d, const DisplayCfg *cfg, int count, DisplayLookup 
 void displays_notify(Displays *d)
 {
     for (int i = 0; i < d->count; i++) d->items[i].pending = 1;
+}
+
+/*******************************************************************************
+ * @brief   Behandelt ein Display wie beim Programmstart.
+ * @see     display.h
+*******************************************************************************/
+void displays_reload(Displays *d, int addr)
+{
+    for (int i = 0; i < d->count; i++) {
+        Display *dp = &d->items[i];
+        if (dp->cfg->address != addr) continue;
+        dp->state = DISP_NEW;
+        dp->count = 0;                  /* Liste und Werte neu */
+        dp->next_try = 0;
+        dp->backoff = DISP_BACKOFF_MIN;
+    }
 }
 
 /*******************************************************************************
