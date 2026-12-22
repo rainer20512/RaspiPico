@@ -217,7 +217,8 @@ i2csetup [-b bus] <adresse> [xml-datei]        z. B. ./i2csetup 0x77 ~/i2c/label
   dass alles übertragen wurde, 1 Übertragungsfehler oder falscher Aufruf.
 - Steht in der Startmeldung `LVGL V?`, hatte Core1 sich nach dem Reset noch nicht gemeldet. Am 22.12.2026
   kamen dabei Fehler wie `invalid value: textfont`. Dann einfach noch einmal laden.
-- Der alte i2crunner liegt noch in `~/i2c`. Er kennt die Bus-Sperre nicht: mqdisplay vorher beenden.
+- Der alte i2crunner ist seit 22.12.2026 vom Raspi gelöscht. Sein Quellcode liegt noch im Repo unter
+  `DualCore/test/xml/target_ref/raspi_src`. In `~/i2c` liegen die XML-Dateien.
 
 ### Abschnitt [Identifiers] (gemeinsames Format)
 
