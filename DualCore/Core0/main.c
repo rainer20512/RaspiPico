@@ -51,10 +51,17 @@ int __putchar(int c, __printf_tag_ptr u) {
 }
 */
 
+/* RHB***** 034 *****
+ * Set I2C Addr to fallback initially, will be finally set by 
+ * set_dynamic_i2c_address, if USE_UNIQUEID > 0
+ */
+uint8_t my_i2c_addr = FALLBACK_I2C_ADDR;
+
 #if USE_UNIQUEID > 0
 extern uint32_t  __fast_load_start__;
 extern uint32_t  __fast_start__;
 extern uint32_t  __fast_end__;
+
 
 bool check_fastrun ( void ) {
 
@@ -73,17 +80,44 @@ uint32_t *dest  = &__fast_start__;
 }
 
 #include "pico/unique_id.h"
-void dump_unique_id(void) 
+void dump_unique_id(pico_unique_board_id_t *board_id) 
 {
-    pico_unique_board_id_t board_id;
-    pico_get_unique_board_id(&board_id);
-
-    printf("Unique identifier:");
+    printf("PICO Unique identifier:");
     for (int i = 0; i < PICO_UNIQUE_BOARD_ID_SIZE_BYTES; ++i) {
-        printf(" %02x", board_id.id[i]);
+        printf(" %02x", board_id->id[i]);
     }
     printf("\n");
 }
+
+void print_unique_id(void)
+{
+    pico_unique_board_id_t board_id;
+
+    pico_get_unique_board_id(&board_id);
+    dump_unique_id(&board_id);
+}
+
+/******************************************************************************
+ * RHB***** 034 *****
+ * simply add up all bytes of unique ID do a modulo 0x70
+ * avoid 0x00-0x07, 0x78-0x7f as addr 
+ *****************************************************************************/
+void set_dynamic_i2c_address(void)
+{
+    pico_unique_board_id_t board_id;
+
+    pico_get_unique_board_id(&board_id);
+
+    my_i2c_addr = 0;
+    for (int i = 0; i < PICO_UNIQUE_BOARD_ID_SIZE_BYTES; ++i)
+        my_i2c_addr += board_id.id[i];
+
+    /* modulo 0x70, ie range is 00 .. 6f */
+    my_i2c_addr %= 0x70;
+
+    /* add 8, so range is 0x08..0x77 */
+    my_i2c_addr += 8; 
+}  
 #endif
 
 
@@ -118,6 +152,12 @@ bool rx_chars_available(void);
 
     IPC_Init_Core0();
     alarm_pool_init_default();
+
+#if USE_UNIQUEID > 0
+    check_fastrun ();
+    set_dynamic_i2c_address();
+#endif
+ 
     #if CORE0_UART == 0
       ret = uart0_init();
     #elif CORE0_UART == 1
@@ -149,10 +189,11 @@ bool rx_chars_available(void);
       #endif
     #endif
 
-#if UNIQUEID
-    check_fastrun ();
-    dump_unique_id();
+#if USE_UNIQUEID > 0
+    print_unique_id();
 #endif
+    printf("I2C Address is 0x%02x\n", my_i2c_addr);
+
     ProfilerSwitchTo(JOB_TASK_MAIN);  
 
 #if USE_LVGL > 0

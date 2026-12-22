@@ -229,3 +229,4 @@ Example:
      xml_feeder.c dp_set_to_variant: GUI_RGB888 was missing in the type check
      of change 029, color datapoints were rejected with "wrong type". The
      value is sent as int32 0xRRGGBB. Core1 is not changed.
+034. I2C address is dynamically derived from pico's unique 64bit ID.

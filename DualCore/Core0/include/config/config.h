@@ -37,6 +37,7 @@
 #define USE_UNIQUEID      1
 
 
+#define FALLBACK_I2C_ADDR 0x24          /* I2C Address to use when unique id cannot be determined   */
 /*
  ********************************************************************************
  * useful macros

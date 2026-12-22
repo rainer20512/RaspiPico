@@ -39,6 +39,12 @@ CircBuffT in;
  */
 static XML_Lexer_T lexer;
 
+/* RHB***** 034 *****
+ * I2C address is derived from Pico#s 64bit unique ID
+ */
+extern uint8_t my_i2c_addr;
+
+
 /*******************************************************************************
 * COP***** 019 *****
 * @brief  Setup/initialize lexer, parser and I2C buffers
@@ -64,7 +70,7 @@ bool task_init_xml(void)
 
     /* initialize and arm I2C interface */
     i2c_init_all();
-    i2c_slave_init(i2c1, 0x24, &i2c_slave_handler);
+    i2c_slave_init(i2c1, my_i2c_addr, &i2c_slave_handler);
     /* COP***** 021 *****
      * The I2C interrupt must not wait for other interrupt handlers: the Raspi
      * I2C master does not handle clock stretching correctly. 0x40 is above
