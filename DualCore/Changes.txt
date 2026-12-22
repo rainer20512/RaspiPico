@@ -208,3 +208,24 @@ Example:
      Version raised to 1.2.0, so the master can detect the command. Core1
      compares the version in DP_Unpack: both cores must be rebuilt.
      Used by mqdisplay (Raspi, fronius/src/i2c/pico_i2c.h).
+
+030. GUI: style without borderwidth lost its bgcolor
+     lvgl_update.c LVGL_update_style, STYLE_BORDERWIDTH: if borderwidth is
+     not set, LV_STYLE_BORDER_WIDTH is removed now instead of
+     LV_STYLE_BG_COLOR (copy/paste error).
+
+031. GUI: minus sign missing for values between -1 and 0
+     lvgl_update.c label_compute_ind_caption: with a negative scale factor
+     the integer part of e.g. -500 * 10^-3 is 0, the caption was "0.500".
+     New function format_negative_fraction, the caption is "-0.500" now.
+
+032. GUI: NULL pointer access on update of a scale with mylabel
+     lvgl_update.c LVGL_update_scale_ind: the value for the label was written
+     to the variant of the caller. It is NULL, if a property is not set, e.g.
+     an existing scale is sent again with mylabel and without myimage. An own
+     variable is used now.
+
+033. I2C: "set datapoint" accepts colors
+     xml_feeder.c dp_set_to_variant: GUI_RGB888 was missing in the type check
+     of change 029, color datapoints were rejected with "wrong type". The
+     value is sent as int32 0xRRGGBB. Core1 is not changed.

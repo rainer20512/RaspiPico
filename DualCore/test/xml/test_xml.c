@@ -1015,7 +1015,7 @@ TEST(DPS_04, "SET_DP: unknown ID, no list, wrong type, send failed")
     m_drain();
     mock_dp_setup(3);
     mock_dp_settype(1, GUI_STRING);
-    mock_dp_settype(2, GUI_RGB888);
+    mock_dp_settype(2, GUI_FONT);
     m_setdp_int(99, 1);
     m_drain();
     m_setdp_int(356, 1);                            /* 356 & 0xff = 100 */
@@ -1077,6 +1077,20 @@ TEST(DPS_07, "SET_DP between XML data: elements first, one IPC message at a time
     CHECK_EQ(mock_send_count, 1);
     m_drain();
     CHECK_RESULT("NEW screen\nSET screen name=X\nSEND screen\nDP 100 I32 7\n--\n");
+}
+
+//COP***** 033 *****
+TEST(DPS_08, "SET_DP: color datapoint takes int32 0xRRGGBB unchanged, no text")
+{
+    mock_dp_setup(1);
+    mock_dp_settype(0, GUI_RGB888);
+    m_setdp_int(100, 0xFF8001);
+    core0_run();
+    m_setdp_int(100, 0);
+    m_drain();
+    m_setdp(100, GUI_STRING, "red", 3);
+    m_drain();
+    CHECK_RESULT("DP 100 I32 16744449\nDP 100 I32 0\n--\nOUT DP 100: wrong type\n");
 }
 
 /*============================================================================ INT */
@@ -1248,6 +1262,7 @@ TEST_MAIN_BEGIN("XML host tests")
     RUN(FED_15); RUN(FED_16);
     RUN(DPS_01); RUN(DPS_02); RUN(DPS_03); RUN(DPS_04);
     RUN(DPS_05); RUN(DPS_06); RUN(DPS_07);
+    RUN(DPS_08);
 
     RUN(INT_01); RUN(INT_02); RUN(INT_03); RUN(INT_04); RUN(INT_05);
     RUN(INT_06); RUN(INT_07); RUN(INT_08); RUN(INT_09); RUN(INT_10);

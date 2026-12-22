@@ -90,7 +90,8 @@ void LVGL_update_style  ( lv_style_t *style, uint8_t propidx, Variant_T *v )
 /* 11 */
       case STYLE_BGMAINSTOP:   if (bSet) lv_style_set_bg_main_stop     (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_MAIN_STOP);  break;
       case STYLE_BGGRADSTOP:   if (bSet) lv_style_set_bg_grad_stop     (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_GRAD_STOP);  break;
-      case STYLE_BORDERWIDTH:  if (bSet) lv_style_set_border_width     (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_COLOR);      break;
+      //COP***** 030 *****
+      case STYLE_BORDERWIDTH:  if (bSet) lv_style_set_border_width     (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BORDER_WIDTH);  break;
       case STYLE_BORDERRADIUS: if (bSet) lv_style_set_radius           (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_RADIUS);        break;
       case STYLE_BORDERCOLOR:  if (bSet) lv_style_set_border_color     (style, V_Get_Rgb(v)); else lv_style_remove_prop(style, LV_STYLE_BORDER_COLOR);  break;
 /* 16 */
@@ -119,6 +120,35 @@ void LVGL_update_style  ( lv_style_t *style, uint8_t propidx, Variant_T *v )
 
     /* update using widgets about style change */
     lv_obj_report_style_change(style);
+}
+
+/******************************************************************************
+ * COP***** 031 *****
+ * @brief  format a value between -1 and 0, e.g. -0.500. The integer part is 0
+ *         and an int has no "-0", so printf would omit the minus sign.
+ *         Therefore format with -1 as integer part and replace the digit '1'
+ *         by '0'. Its position is where the outputs for -1 and -2 differ, so
+ *         flags and field width in "formatstr" keep working.
+ * @param  dest      - result, at least GUI_MAX_NAMELEN chars
+ * @param  formatstr - format string for integer and fractional part
+ * @param  frac      - fractional part
+ * @note   if the integer part is not formatted as signed decimal, "dest" is
+ *         formatted with integer part 0 as before
+ *****************************************************************************/
+static void format_negative_fraction ( char *dest, char *formatstr, uint32_t frac )
+{
+    char other[GUI_MAX_NAMELEN];
+    int  i = 0;
+
+    snprintf(dest,  GUI_MAX_NAMELEN, formatstr, -1, frac);
+    snprintf(other, GUI_MAX_NAMELEN, formatstr, -2, frac);
+    while ( dest[i] && dest[i] == other[i] ) i++;
+
+    if ( dest[i] == '1' && other[i] == '2' ) {
+      dest[i] = '0';
+    } else {
+      snprintf(dest, GUI_MAX_NAMELEN, formatstr, 0, frac);
+    }
 }
 
 /******************************************************************************
@@ -158,7 +188,12 @@ static void label_compute_ind_caption ( lv_obj_t *lbl, int32_t ind_value, int8_t
       scaler  = ipow(10, ((int)ind_scalefactor * -1));
       frac    = ( abs(ind_value) ) % scaler;
       integer = ind_value / scaler;  
-      snprintf(caption, GUI_MAX_NAMELEN, ind_formatstr, integer, frac);
+      //COP***** 031 *****
+      if ( ind_value < 0 && integer == 0 ) {
+        format_negative_fraction(caption, ind_formatstr, frac);
+      } else {
+        snprintf(caption, GUI_MAX_NAMELEN, ind_formatstr, integer, frac);
+      }
     } else {
        scaler = ipow(10, (int)ind_scalefactor);
        frac   = 0;
@@ -299,8 +334,11 @@ void LVGL_update_scale_ind  ( lv_obj_t *scale, uint8_t propidx, Variant_T *v, vo
             /* Get the labels associated GUI-Element */ 
             List_Elem_T *ll = LL_find_by_type_n_obj  ( GUI_item_list, GUI_ELEM_LABEL, priv->prv_mylabel );
             if ( ll ) {
-                V_Set_I32(v,priv->prv_curval);
-                LVGL_update_label_ind  ( priv->prv_mylabel,  LABEL_CURVAL, v, ll->private_data );
+                /* COP***** 032 ***** "v" is NULL, if the property is not set, */
+                /* and it belongs to the caller: use an own variable           */
+                Variant_T labelval;
+                V_Set_I32(&labelval,priv->prv_curval);
+                LVGL_update_label_ind  ( priv->prv_mylabel,  LABEL_CURVAL, &labelval, ll->private_data );
             } else {
                 #if DEBUG_GUIEDIT > 0 || DEBUG_DATAPOINTS > 0
                     DEBUG_PRINTF("Err: Found no associated label for scale!\n");

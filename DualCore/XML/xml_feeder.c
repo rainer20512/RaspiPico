@@ -278,6 +278,7 @@ static void store_dp(void)
 * @retval false, if the value does not match the type of the datapoint. Core1
 *         does not check the type, a number would be used as text pointer.
 * @note  all integer types are sent as int32, Core1 takes the low bytes
+*        COP***** 033 ***** colors too, as 0xRRGGBB
 *******************************************************************************/
 static bool dp_set_to_variant(XML_Datatype_Enum datatype, Variant_T *v)
 {
@@ -287,6 +288,8 @@ static bool dp_set_to_variant(XML_Datatype_Enum datatype, Variant_T *v)
         if ( dp_set.type != GUI_STRING ) return false;
         V_Set_Str(v, (char *)dp_set.data, dp_set.len);
         return true;
+      //COP***** 033 *****
+      case GUI_RGB888:      /* 0xRRGGBB as int32 */
       case GUI_UINT8:
       case GUI_UINT16:
       case GUI_UINT32:
