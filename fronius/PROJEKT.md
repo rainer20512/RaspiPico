@@ -305,7 +305,7 @@ Konventionen: Doxygen-Kommentare (deutsch), Funktionsköpfe zwischen `/` + 79 `*
 79 `*` + `/` (je 80 Zeichen); Optionen und cfg-Schlüssel tabellengesteuert erweiterbar.
 
 Vorgänger: `fronius-meter` (las direkt vom WR, Tripel-Ausgabe, `fronius.cfg` mit `[Identifier]`),
-liegt noch in `~/fronius-meter` und `E:\GIT-Repos\RaspiPico\fronius-meter`.
+liegt nur noch auf dem PC in `E:\GIT-Repos\RaspiPico\fronius-meter` (nicht in Git), auf dem Raspi seit 22.12.2026 gelöscht.
 
 ## Offene Punkte / Ideen
 
