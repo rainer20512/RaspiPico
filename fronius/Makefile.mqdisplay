@@ -12,7 +12,7 @@
 
 CC      ?= gcc
 CFLAGS  ?= -O2 -Wall -Wextra
-CPPFLAGS += -Isrc/common -Isrc/i2c
+CPPFLAGS += -Isrc/common -Isrc/i2c -Isrc/i2csetup
 OBJDIR  := build
 
 COMMON_SRCS := $(wildcard src/common/*.c)
@@ -42,7 +42,9 @@ mqdisplay: $(MQD_OBJS) $(I2C_OBJS) $(COMMON_OBJS)
 i2csetup: $(SETUP_OBJS) $(LINK_OBJS) $(OBJDIR)/i2c/pico_notify.o $(CFG_OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^
 
-picoload: $(LOAD_OBJS) $(LINK_OBJS) $(CFG_OBJS) $(OBJDIR)/common/pimg_format.o
+LAYOUT_OBJS := $(OBJDIR)/i2csetup/layout.o $(OBJDIR)/i2csetup/xmlsend.o $(OBJDIR)/i2c/pico_notify.o
+
+picoload: $(LOAD_OBJS) $(LINK_OBJS) $(CFG_OBJS) $(LAYOUT_OBJS) $(OBJDIR)/common/pimg_format.o
 	$(CC) $(LDFLAGS) -o $@ $^
 
 # eigener Socket-Name, damit der Test ein laufendes mqdisplay nicht anspricht
@@ -83,6 +85,16 @@ $(OBJDIR)/test_picoload: test/test_picoload.c $(filter-out %/main.o,$(LOAD_OBJS)
                          $(LINK_OBJS) $(CFG_OBJS) $(OBJDIR)/common/pimg_format.o
 	$(CC) $(CPPFLAGS) -Isrc/picoload $(CFLAGS) -o $@ $^
 
+# Abbruch nach jedem Schritt: nachgebaute Picos wechseln zwischen Firmware und BOOTSEL-Modus.
+# Eigener Socket-Name wie bei test_setup, auch test_picoload benutzt dieses Programm
+$(OBJDIR)/picoload_test: src/i2c/pico_notify.c $(LOAD_OBJS) $(LINK_OBJS) $(CFG_OBJS) \
+                         $(filter-out %/pico_notify.o,$(LAYOUT_OBJS)) $(OBJDIR)/common/pimg_format.o
+	$(CC) $(CPPFLAGS) -DPICO_NOTIFY_NAME='"mqdisplay-flash-test"' $(CFLAGS) $(LDFLAGS) -o $@ $^
+
+$(OBJDIR)/test_flash: test/test_flash.c src/i2c/pico_notify.c $(OBJDIR)/picoload/uf2.o $(OBJDIR)/picoload/imgarea.o \
+                      $(LINK_OBJS) $(OBJDIR)/common/pimg_format.o | test/sim_pico.h
+	$(CC) $(CPPFLAGS) -Isrc/picoload -DPICO_NOTIFY_NAME='"mqdisplay-flash-test"' $(CFLAGS) -pthread -o $@ $^
+
 # Ausgabe von picoload -s in eine cfg einsetzen und wie mqdisplay lesen
 $(OBJDIR)/test_block: test/test_block.c $(OBJDIR)/picoload/devblock.o $(CFG_OBJS) \
                       $(OBJDIR)/mqdisplay/mqd_cfg.o \
@@ -96,7 +108,8 @@ $(OBJDIR)/test_frame: test/test_frame.c $(OBJDIR)/common/pico_frame.o
 
 test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_frame $(OBJDIR)/test_display \
       $(OBJDIR)/test_setup $(OBJDIR)/test_cfg $(OBJDIR)/test_sysname \
-      $(OBJDIR)/test_picoload $(OBJDIR)/test_usb $(OBJDIR)/test_block picoload i2csetup
+      $(OBJDIR)/test_picoload $(OBJDIR)/test_usb $(OBJDIR)/test_block $(OBJDIR)/test_flash \
+      $(OBJDIR)/picoload_test picoload i2csetup
 	$(OBJDIR)/test_convert $(OBJDIR)/test_convert.tmp
 	$(OBJDIR)/test_watch
 	$(OBJDIR)/test_frame
@@ -104,9 +117,10 @@ test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_frame $(OBJDIR)
 	$(OBJDIR)/test_setup
 	$(OBJDIR)/test_cfg $(OBJDIR)/test_cfg.tmp
 	$(OBJDIR)/test_sysname $(OBJDIR)/test_sysname.tmp
-	$(OBJDIR)/test_picoload $(OBJDIR)/test_picoload.tmp ./picoload
+	$(OBJDIR)/test_picoload $(OBJDIR)/test_picoload.tmp $(OBJDIR)/picoload_test
 	$(OBJDIR)/test_block $(OBJDIR)/test_block.tmp ./picoload
 	$(OBJDIR)/test_usb $(OBJDIR)/test_usb.tmp ./i2csetup
+	$(OBJDIR)/test_flash $(OBJDIR)/test_flash.tmp $(OBJDIR)/picoload_test
 
 $(OBJDIR)/%.o: src/%.c
 	@mkdir -p $(dir $@)

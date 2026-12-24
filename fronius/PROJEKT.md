@@ -267,22 +267,42 @@ i2csetup [-b bus] [-c cfg] <display> [xml-datei]
 - Der alte i2crunner ist seit 22.12.2026 vom Raspi gelöscht. Sein Quellcode liegt noch im Repo unter
   `DualCore/test/xml/target_ref/raspi_src`. In `~/i2c` liegen die XML-Dateien.
 
-### picoload – Bilder in den Flash eines Pico-Displays laden
+### picoload – Bilder und Firmware in den Flash eines Pico-Displays laden
 
 ```
-picoload -i <ordner> <display>        z. B. ./picoload -i ~/picobilder/ObenLinks ObenLinks
+picoload -i <ordner> -x <datei.xml> <display>    Bilder, danach das Layout
+picoload -0 <core0.uf2> -1 <core1.uf2> -x <datei.xml> <display>    Firmware, danach das Layout
 picoload -s                           Picos am USB suchen, Zeilen für mqdisplay.cfg ausgeben
-picoload -i <ordner>                  Bilder nur prüfen
+picoload -i <ordner>                  nur prüfen, geht auch mit -0 und -1
 ```
+- `-i`, `-0`, `-1` und `-x` lassen sich beliebig kombinieren, `-x` nur zusammen mit einem der anderen. Zuerst werden
+  alle Dateien geprüft. Ist eine fehlerhaft, bleibt der Pico unberührt.
+- **Ohne Taste** (seit 24.12.2026, Schritt 4): Läuft auf dem Pico Core0 ab Changes 037, schaltet picoload ihn selbst in
+  den BOOTSEL-Modus. Es spricht nur den Pico mit genau dieser ID an. Ist er schon im BOOTSEL-Modus, geht es direkt los.
+- Zum Schluss startet der Pico neu. mqdisplay darf weiterlaufen: Es meldet kurz, dass das Display fehlt, picoload sagt
+  ihm Bescheid (`pico_notify.h`), und es verbindet sich sofort neu. Ohne `-x` bleibt das Display leer, bis ein Layout
+  geladen ist (`i2csetup`).
+- **Firmware:** Geprüft werden Familie RP2040, Adressen (Core0 0x10000000 bis 0x1003FFFF, Core1 0x10100000 bis
+  0x101FFFFF), Vollständigkeit, Boot2 und Startwerte. Vertauschte Dateien werden abgelehnt. Die Bilder bleiben erhalten.
+  Ob zwei Cores zusammenpassen, ist an den Dateien nicht zu erkennen. Bei nur einem Core kommt deshalb ein Hinweis.
+- **Abbruch beim Laden der Firmware:** Der erste Sektor mit Boot2 wird zuerst gelöscht und zuletzt geschrieben (`flash.h`).
+  Bis dahin startet der Pico von selbst im BOOTSEL-Modus, auch nach einem Reset. Derselbe Aufruf noch einmal repariert ihn.
+  In diesem Zustand zeigt picotool 2.1.1 die ID nicht an, picoload fragt dann gezielt nach ihr. Mit einer I2C-Adresse
+  findet es ihn nicht, dann die ID angeben.
+  Nur wenn der Strom genau beim Schreiben dieses einen Sektors ausfällt (wenige Millisekunden), kann die BOOTSEL-Taste
+  nötig sein.
+- Bei `-1` allein liegt Core0 so lange in `~/.picoload/<ID>.core0`, danach wird die Datei gelöscht. Nach einem Abbruch
+  deshalb denselben Benutzer verwenden oder beide Cores laden.
+- Bricht picotool beim Neustart ab, steht alles schon im Flash. Dann RESET drücken.
 - Seit 24.12.2026, Schritt 1 des Umbaus auf USB. Beide Cores kennen die Bilder danach unter ihrem Dateinamen, im XML
   `rawimage="Haus"` für `Haus.bin`. Die Firmware wird dafür nicht neu geflasht. Nötig ist Core1 ab Changes 035.
 - **Der Ordner ist die Quelle:** Der Bildbereich wird immer ganz neu aufgebaut. Was nicht im Ordner liegt, ist danach
   nicht mehr im Pico. Ein Bild mit dem Namen eines eingebauten Bildes ersetzt es.
-- Der Pico muss per USB am Raspi hängen und im BOOTSEL-Modus sein: BOOTSEL halten und dabei RESET drücken oder das Kabel
-  einstecken. Während des Ladens steht die Anzeige. Danach startet der Pico neu und braucht sein Layout (`i2csetup`).
-- `<display>` ist der `DeviceName` aus `mqdisplay.cfg`. Der Pico wird über `DeviceSerial` erkannt, sonst über die
-  I2C-Adresse, die sich aus seiner ID ergibt. Passen zwei Picos, statt des Namens die ID angeben (16 Hexziffern,
-  zeigt `-s`).
+- Der Pico muss per USB am Raspi hängen. Mit Core0 vor Changes 037 muss er von Hand in den BOOTSEL-Modus: BOOTSEL halten
+  und dabei RESET drücken oder das Kabel einstecken. Während des Ladens steht die Anzeige.
+- `<display>` ist der `DeviceName` aus `mqdisplay.cfg`, die ID (16 Hexziffern, zeigt `-s`) oder die I2C-Adresse. Der Pico
+  wird über `DeviceSerial` erkannt, sonst über die I2C-Adresse, die sich aus seiner ID ergibt. Passen zwei Picos, wird
+  nicht geraten, dann die ID angeben.
 - **`picoload -s`** liest die cfg (`-c`, wird nie geändert) und gibt einen Block aus, der ohne Änderung alle Zeilen
   ersetzt, die in `[I2C]` mit `Device` beginnen (`devblock.h`):
   - Ein Pico am USB bekommt `DeviceSerial`, Name und `DeviceID` bleiben. Displays, die nicht am USB sind, bleiben
@@ -408,8 +428,9 @@ src/common/   meter.c/h   (HTTP-Abruf + JSON-Flattener, nur POSIX-Sockets)
               devcfg.c/h  (Gerätezeilen aus [I2C] für i2csetup und picoload)
 src/i2c/      pico_i2c.c/h (Protokoll zum Pico, I2C), pico_usb.c/h (dasselbe über USB),
               pico_notify.c/h (Meldung i2csetup an mqdisplay)
-src/i2csetup/ main.c, xmlsend.c/h (XML-Text senden)
-src/picoload/ main.c, imgarea.c/h (Bildbereich bauen), picotool.c/h (Aufruf von picotool), devblock.c/h (picoload -s)
+src/i2csetup/ main.c, layout.c/h (Layout lesen und laden, auch für picoload), xmlsend.c/h (XML-Text senden)
+src/picoload/ main.c, imgarea.c/h (Bildbereich bauen), picotool.c/h (Aufruf von picotool), devblock.c/h (picoload -s),
+              uf2.c/h (Firmware prüfen), flash.c/h (sichere Reihenfolge), target.c/h (Pico suchen und umschalten)
 src/frpoll/   main.c, cmdline.c/h, frpoll_cfg.c/h
 src/mqdisplay/ main.c, cmdline.c/h, mqd_cfg.c/h, selection.c/h, display.c/h,
               convert.c/h (Umrechnung), instance.c/h (Sperre gegen doppelten Start),
@@ -420,6 +441,7 @@ test/         test_display.c (I2C-Ausgabe mit simulierten Picos), test_convert.c
               test_cfg.c (Gerätezeilen in [I2C]), test_sysname.c (Systemnamen),
               test_picoload.c (Bildbereich, picoload mit nachgebautem picotool, Memory-Maps),
               test_frame.c (Rahmen), test_usb.c (nachgebaute Picos am USB, mqdisplay und i2csetup),
+              test_flash.c (picoload mit Umschalten, Abbruch nach jedem Schritt), sim_pico.h (nachgebauter Pico am USB),
               test_block.c (Ausgabe von picoload -s in eine cfg einsetzen und lesen)
 tools/        LVGLImage.py (PNG in LVGL-Bilddatei umwandeln, aus LVGL 9.4.0)
 ```

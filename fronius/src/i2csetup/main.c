@@ -15,10 +15,10 @@
  *  -# mqdisplay benachrichtigen
 *******************************************************************************/
 #include "devcfg.h"
+#include "layout.h"
 #include "pico_i2c.h"
 #include "pico_notify.h"
 #include "pico_usb.h"
-#include "xmlsend.h"
 
 #include <errno.h>
 #include <getopt.h>
@@ -29,9 +29,7 @@
 
 #define DEFAULT_BUS   1         /**< /dev/i2c-1                              */
 #define DEFAULT_CFG   "mqdisplay.cfg"   /**< fuer DeviceName                 */
-#define LOCK_WAIT_S   15        /**< so lange auf einen belegten Bus warten  */
 #define LOCK_POLL_MS  50        /**< Abstand der Versuche                    */
-#define IDLE_MS       2000      /**< so lange auf den Pico warten            */
 
 /** Das Display, auf das geladen wird. */
 typedef struct {
@@ -74,52 +72,6 @@ static int parse_number(const char *text, int min, int max, int *out)
     if (end == text || *end || v < min || v > max) return -1;
     *out = (int)v;
     return 0;
-}
-
-/*******************************************************************************
- * @brief   Liest eine Datei ganz ein.
- * @param   path  Dateiname
- * @param   len   Ergebnis: Laenge
- * @return  Inhalt (mit free() freigeben) oder NULL, Fehler ist gemeldet
-*******************************************************************************/
-static char *read_file(const char *path, size_t *len)
-{
-    char *buf = NULL;
-    size_t size = 0, n = 0, got = 1;
-    FILE *f = fopen(path, "rb");
-    if (!f) {
-        fprintf(stderr, "%s: %s\n", path, strerror(errno));
-        return NULL;
-    }
-    while (got > 0) {
-        if (n == size) {
-            char *p = realloc(buf, size += 4096);
-            if (!p) { fprintf(stderr, "%s: zu gross\n", path); break; }
-            buf = p;
-        }
-        got = fread(buf + n, 1, size - n, f);
-        n += got;
-    }
-    int bad = got > 0;                  /* realloc fehlgeschlagen */
-    if (!bad && ferror(f)) {
-        fprintf(stderr, "%s: %s\n", path, strerror(errno));
-        bad = 1;
-    }
-    fclose(f);
-    if (bad) { free(buf); return NULL; }
-    *len = n;
-    return buf;
-}
-
-/*******************************************************************************
- * @brief   Gibt eine Meldung des Pico aus.
- * @param   user  unbenutzt
- * @param   text  Meldung
-*******************************************************************************/
-static void on_text(void *user, const char *text)
-{
-    (void)user;
-    fputs(text, stderr);
 }
 
 /*******************************************************************************
@@ -170,30 +122,30 @@ static int find_target(const char *text, const char *cfg, int bus, Target *t)
 *******************************************************************************/
 static PicoBus *open_bus(const Target *t, PicoBus *i2c, PicoUsb *usb)
 {
-    PicoBus *bus = t->id[0] ? &usb->bus : i2c;
-    bus->fd = -1;
-    if (!t->id[0] && pico_open(i2c, t->bus) != 0) {
-        fprintf(stderr, "/dev/i2c-%d: %s\n", t->bus, strerror(errno));
-        return NULL;
-    }
-    for (int ms = 0; ms < LOCK_WAIT_S * 1000; ms += LOCK_POLL_MS) {
-        int rc = bus->fd >= 0 ? PICO_USB_OK : pico_usb_open(usb, t->id);
+    if (t->id[0]) {
+        int rc = pico_usb_open_locked(usb, t->id, LAYOUT_LOCK_MS);
+        if (rc == PICO_USB_OK) return &usb->bus;
         if (rc == PICO_USB_MISSING) {
             char found[(PICO_ID_LEN + 1) * PICO_USB_MAX + 32];
             pico_usb_found_text(found, sizeof found);
             fprintf(stderr, "Pico %s ist nicht am USB (%s)\n", t->id, found);
-            return NULL;
-        }
-        if (rc == PICO_USB_ERROR) {
+        } else if (rc == PICO_USB_ERROR) {
             fprintf(stderr, "Pico %s: %s\n", t->id, strerror(errno));
-            return NULL;
+        } else {
+            fprintf(stderr, "Die USB-Verbindung ist seit %d s belegt, Abbruch\n", LAYOUT_LOCK_MS / 1000);
         }
-        if (rc == PICO_USB_OK && pico_lock(bus) == 0) return bus;
+        return NULL;
+    }
+    if (pico_open(i2c, t->bus) != 0) {
+        fprintf(stderr, "/dev/i2c-%d: %s\n", t->bus, strerror(errno));
+        return NULL;
+    }
+    for (int ms = 0; ms < LAYOUT_LOCK_MS; ms += LOCK_POLL_MS) {
+        if (pico_lock(i2c) == 0) return i2c;
         usleep(LOCK_POLL_MS * 1000);
     }
-    fprintf(stderr, t->id[0] ? "Die USB-Verbindung ist seit %d s belegt, Abbruch\n"
-                             : "Der I2C-Bus ist seit %d s belegt, Abbruch\n", LOCK_WAIT_S);
-    pico_close(bus);
+    fprintf(stderr, "Der I2C-Bus ist seit %d s belegt, Abbruch\n", LAYOUT_LOCK_MS / 1000);
+    pico_close(i2c);
     return NULL;
 }
 
@@ -209,17 +161,6 @@ static void hint_usb(int addr)
     for (int i = 0; i < n; i++)
         if (pico_id_address(id[i]) == addr)
             fprintf(stderr, "Am USB haengt ein Pico mit dieser Adresse, dort geht es mit: i2csetup %s\n", id[i]);
-}
-
-/*******************************************************************************
- * @brief   Beschreibt einen Uebertragungsfehler.
- * @param   rc  PICO_ERR_...
- * @return  Text
-*******************************************************************************/
-static const char *error_text(int rc)
-{
-    return rc == PICO_ERR_BUSY  ? "wird nicht fertig" :
-           rc == PICO_ERR_PROTO ? "unverstaendliche Antwort" : "antwortet nicht";
 }
 
 /*******************************************************************************
@@ -249,51 +190,26 @@ int main(int argc, char **argv)
     const char *path = optind + 1 < argc ? argv[optind + 1] : NULL;
     char *text = NULL;
     size_t len = 0;
-    if (path) {
-        text = read_file(path, &len);
-        if (!text) return 1;
-        len = xml_squeeze(text, len);
-        if (len == 0) {
-            fprintf(stderr, "%s ist leer\n", path);
-            return 1;
-        }
-    }
+    if (path && !(text = layout_read(path, &len))) return 1;
 
     static PicoBus i2c;
     static PicoUsb usb;
     PicoBus *bus = open_bus(&t, &i2c, &usb);
     if (!bus) return 1;
 
-    int version = 0;
-    int rc = pico_wait_idle(bus, t.addr, IDLE_MS, on_text, NULL);
-    if (rc == PICO_OK) rc = pico_get_version(bus, t.addr, &version);
+    int rc = layout_check(bus, t.addr, t.text);
     if (rc != PICO_OK) {
-        fprintf(stderr, "Pico %s: %s\n", t.text, error_text(rc));
-        if (!t.id[0]) hint_usb(t.addr);
-        return 1;
-    }
-    printf("Pico %s: Firmware %d.%d.%d\n", t.text, PICO_VER_MAJOR(version),
-           PICO_VER_MINOR(version), PICO_VER_BUILD(version));
-    fflush(stdout);
-    if (!pico_version_ok(version)) {
-        fprintf(stderr, "Diese Firmware passt nicht, noetig ist %d.%d oder eine neuere %d.x\n",
-                PICO_VER_MAJOR(PICO_MIN_VERSION), PICO_VER_MINOR(PICO_MIN_VERSION),
-                PICO_VER_MAJOR(PICO_MIN_VERSION));
+        if (rc != LAYOUT_BAD_VERSION && !t.id[0]) hint_usb(t.addr);
         return 1;
     }
     if (!path) { pico_close(bus); return 0; }
 
-    int packets;
-    rc = xml_send(bus, t.addr, text, len, on_text, NULL, &packets);
+    rc = layout_send(bus, t.addr, t.text, path, text, len);
     pico_close(bus);                    /* hebt auch die Sperre auf */
     /* auch nach einem Abbruch: das alte Layout kann schon weg sein */
     int told = t.id[0] ? pico_notify_send_usb(t.id) : pico_notify_send(t.bus, t.addr);
     free(text);
-    if (rc != PICO_OK) {
-        fprintf(stderr, "Pico %s: %s, Abbruch nach %d Paketen\n", t.text, error_text(rc), packets);
-        return 1;
-    }
-    printf("%s: %zu Zeichen in %d Paketen gesendet\n", path, len, packets);
+    if (rc != 0) return 1;
     printf(told ? "mqdisplay sendet jetzt alle Werte neu\n" : "mqdisplay laeuft nicht\n");
     return 0;
 }

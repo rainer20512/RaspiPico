@@ -23,6 +23,8 @@
 #define ANSWER_MS   2000        /**< so lange auf eine Antwort warten             */
 #define WRITE_MS    2000        /**< so lange darf der Pico das Senden aufhalten  */
 #define SETTLE_MS   2000        /**< so lange vor dem Schliessen warten           */
+#define LOCK_POLL_MS 50         /**< Abstand der Versuche in pico_usb_open_locked() */
+#define ACCESS_MS   1000        /**< so lange duerfen die Zugriffsrechte fehlen   */
 
 /*******************************************************************************
  * @brief   Aktuelle Zeit in Millisekunden (CLOCK_MONOTONIC).
@@ -314,6 +316,26 @@ int pico_usb_open(PicoUsb *u, const char *id)
     close(fd);
     errno = err;
     return PICO_USB_ERROR;
+}
+
+/*******************************************************************************
+ * @brief   Oeffnet und sperrt die Verbindung.
+ * @see     pico_usb.h
+*******************************************************************************/
+int pico_usb_open_locked(PicoUsb *u, const char *id, int ms)
+{
+    long long start = now_ms();
+    int rc = pico_usb_open(u, id);
+    for (;;) {
+        long long waited = now_ms() - start;
+        if (rc == PICO_USB_OK && pico_lock(&u->bus) == 0) return PICO_USB_OK;
+        if (rc == PICO_USB_MISSING || (rc == PICO_USB_ERROR && waited >= ACCESS_MS)) return rc;
+        if (waited >= ms) break;
+        usleep(LOCK_POLL_MS * 1000);
+        if (rc != PICO_USB_OK) rc = pico_usb_open(u, id);
+    }
+    pico_usb_drop(u);
+    return PICO_USB_LOCKED;
 }
 
 /*******************************************************************************

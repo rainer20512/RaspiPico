@@ -5,10 +5,17 @@
 #include "picotool.h"
 
 #include <errno.h>
+#include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+#define USB_TRIES   3           /**< so oft wird ein gestoerter Aufruf versucht   */
+#define USB_PAUSE_S 2           /**< Pause dazwischen                             */
+/** Rueckgabewerte von picotool 2.1.1 fuer eine gestoerte Verbindung. */
+#define USB_TROUBLE(rc) ((rc) == 247 || (rc) == 249 || (rc) == 250)
 
 /*******************************************************************************
  * @brief   Startet picotool und wartet auf das Ende.
@@ -32,6 +39,7 @@ static int run(char *const argv[], char *out, size_t size)
         return -1;
     }
     if (pid == 0) {
+        signal(SIGINT, SIG_DFL);        /* Strg-C beendet picotool, picoload meldet es */
         if (out) {
             dup2(fd[1], STDOUT_FILENO);
             dup2(fd[1], STDERR_FILENO);
@@ -104,6 +112,7 @@ int picotool_parse_info(const char *text, PicoDevice *dev, int max)
         } else if ((p = strstr(line, "flash id:")) != NULL &&
                    sscanf(p + strlen("flash id:"), "%63s", value) == 1 &&
                    pico_id_parse(value, dev[n].id) == 0) {
+            dev[n].bootsel = 1;
             dev[n++].flash_kb = flash_kb;
             flash_kb = 0;
         }
@@ -126,24 +135,76 @@ int picotool_scan(const char *tool, PicoDevice *dev, int max, int show)
 }
 
 /*******************************************************************************
- * @brief   Schreibt einen Teil des Bildbereichs und prueft ihn.
- * @param   tool  Programm
- * @param   id    ID des Pico
- * @param   addr  Adresse im Flash
- * @param   data  Daten
- * @param   len   Laenge
+ * @brief   Startet picotool, bei gestoerter Verbindung noch einmal. Meldet der
+ *          Kernel gerade das Laufwerk des BOOTSEL-Modus an, setzt er den
+ *          Anschluss zurueck, und ein laufender Aufruf bricht ab. Nur fuer
+ *          Aufrufe, die man wiederholen darf.
+ * @param   argv  Argumente
  * @return  0 bei Erfolg, -1 bei Fehler (gemeldet)
 *******************************************************************************/
-static int load(const char *tool, const char *id, uint32_t addr, const uint8_t *data, size_t len)
+static int run_repeated(char *const argv[])
+{
+    for (int i = 1; ; i++) {
+        int rc = run(argv, NULL, 0);
+        if (rc == 0) return 0;
+        if (rc < 0) return -1;
+        if (!USB_TROUBLE(rc) || i == USB_TRIES) {
+            fprintf(stderr, "%s %s ist fehlgeschlagen (%d)\n", argv[0], argv[1], rc);
+            return -1;
+        }
+        fprintf(stderr, "Die USB-Verbindung ist gestoert, versuche es noch einmal\n");
+        sleep(USB_PAUSE_S);
+    }
+}
+
+/*******************************************************************************
+ * @brief   Legt eine leere temporaere Datei an.
+ * @param   path  Vorlage mit XXXXXX, bekommt den Namen
+ * @return  Datei zum Lesen und Schreiben oder NULL (gemeldet)
+*******************************************************************************/
+static FILE *temp_file(char *path)
+{
+    int fd = mkstemp(path);
+    FILE *f = fd < 0 ? NULL : fdopen(fd, "w+b");
+    if (f) return f;
+    perror(path);
+    if (fd >= 0) { close(fd); unlink(path); }
+    return NULL;
+}
+
+/*******************************************************************************
+ * @brief   Prueft, ob ein bestimmter Pico im BOOTSEL-Modus ist.
+ * @see     picotool.h
+*******************************************************************************/
+int picotool_present(const char *tool, const char *id)
+{
+    char out[2000];
+    char *argv[] = { (char *)tool, "info", "-d", "--ser", (char *)id, NULL };
+    return run(argv, out, sizeof out) == 0;
+}
+
+/*******************************************************************************
+ * @brief   Loescht einen Teil des Flash.
+ * @see     picotool.h
+*******************************************************************************/
+int picotool_erase(const char *tool, const char *id, uint32_t from, uint32_t to)
+{
+    char a[16], b[16];
+    snprintf(a, sizeof a, "%08x", (unsigned)from);
+    snprintf(b, sizeof b, "%08x", (unsigned)to);
+    char *argv[] = { (char *)tool, "erase", "-r", a, b, "--ser", (char *)id, NULL };
+    return run_repeated(argv);
+}
+
+/*******************************************************************************
+ * @brief   Schreibt einen Teil des Flash und prueft ihn.
+ * @see     picotool.h
+*******************************************************************************/
+int picotool_load(const char *tool, const char *id, uint32_t addr, const uint8_t *data, size_t len)
 {
     char path[] = "/tmp/picoload-XXXXXX", offset[16];
-    int fd = mkstemp(path);
-    FILE *f = fd < 0 ? NULL : fdopen(fd, "wb");
-    if (!f) {
-        perror(path);
-        if (fd >= 0) { close(fd); unlink(path); }
-        return -1;
-    }
+    FILE *f = temp_file(path);
+    if (!f) return -1;
     size_t written = fwrite(data, 1, len, f);
     int rc = -1;
     if (fclose(f) != 0 || written != len) {
@@ -153,30 +214,51 @@ static int load(const char *tool, const char *id, uint32_t addr, const uint8_t *
         /* -u ueberspringt unveraenderte Sektoren, -v liest zur Kontrolle zurueck */
         char *argv[] = { (char *)tool, "load", "-u", "-v", path, "-t", "bin", "-o", offset,
                          "--ser", (char *)id, NULL };
-        rc = run_checked(argv);
+        rc = run_repeated(argv);
     }
     unlink(path);
     return rc;
 }
 
 /*******************************************************************************
- * @brief   Schreibt den Bildbereich.
+ * @brief   Liest einen Teil des Flash.
  * @see     picotool.h
 *******************************************************************************/
-int picotool_write_images(const char *tool, const char *id, const ImgArea *area)
+int picotool_save(const char *tool, const char *id, uint32_t from, uint32_t to, uint8_t *data)
 {
-    char from[16], to[16];
-    snprintf(from, sizeof from, "%08x", PIMG_BASE);
-    snprintf(to, sizeof to, "%08x", PIMG_BASE + PIMG_SECTOR);
-    char *erase[] = { (char *)tool, "erase", "-r", from, to, "--ser", (char *)id, NULL };
-
-    if (run_checked(erase) != 0) return -1;
-    if (area->used > PIMG_SECTOR &&
-        load(tool, id, PIMG_BASE + PIMG_SECTOR, area->data + PIMG_SECTOR, area->used - PIMG_SECTOR) != 0)
-        return -1;
-    return load(tool, id, PIMG_BASE, area->data, PIMG_SECTOR);
+    char path[] = "/tmp/picoload-XXXXXX", a[16], b[16];
+    FILE *f = temp_file(path);
+    if (!f) return -1;
+    snprintf(a, sizeof a, "%08x", (unsigned)from);
+    snprintf(b, sizeof b, "%08x", (unsigned)to);
+    char *argv[] = { (char *)tool, "save", "-r", a, b, path, "-t", "bin", "--ser", (char *)id, NULL };
+    int rc = run_repeated(argv);
+    fclose(f);                          /* picotool kann die Datei ersetzt haben */
+    if (rc == 0) {
+        size_t n = 0;
+        f = fopen(path, "rb");
+        if (f) { n = fread(data, 1, to - from, f); fclose(f); }
+        if (n != to - from) {
+            fprintf(stderr, "%s hat zu wenig Daten gelesen\n", tool);
+            rc = -1;
+        }
+    }
+    unlink(path);
+    return rc;
 }
 
+/*******************************************************************************
+ * @brief   Schaltet einen Pico in den BOOTSEL-Modus.
+ * @see     picotool.h
+*******************************************************************************/
+int picotool_reboot_bootsel(const char *tool, const char *id)
+{
+    char out[2000];
+    char *argv[] = { (char *)tool, "info", "-d", "-F", "--ser", (char *)id, NULL };
+    int rc = run(argv, out, sizeof out);
+    if (rc > 0) fprintf(stderr, "%s%s %s ist fehlgeschlagen (%d)\n", out, argv[0], argv[1], rc);
+    return rc == 0 ? 0 : -1;
+}
 /*******************************************************************************
  * @brief   Startet die Firmware des Pico.
  * @see     picotool.h

@@ -73,6 +73,17 @@ void pico_usb_found_text(char *out, size_t size);
 int pico_usb_open(PicoUsb *u, const char *id);
 
 /*******************************************************************************
+ * @brief   Oeffnet und sperrt die Verbindung. Spricht gerade ein anderes Programm,
+ *          wird gewartet. Ein Fehler beim Oeffnen gilt erst nach einer Sekunde:
+ *          Gleich nach dem Anstecken fehlen noch die Zugriffsrechte.
+ * @param   u   Ergebnis; u->bus.fd ist -1, wenn es nicht klappt
+ * @param   id  ID, 16 grosse Hexziffern
+ * @param   ms  laengste Wartezeit
+ * @return  PICO_USB_OK oder ein anderer Wert PICO_USB_...
+*******************************************************************************/
+int pico_usb_open_locked(PicoUsb *u, const char *id, int ms);
+
+/*******************************************************************************
  * @brief   Schliesst die Verbindung sofort. pico_close(&u->bus) wartet vorher,
  *          bis der Pico alles verarbeitet hat; dafuer muss sie gesperrt sein.
  * @param   u   Verbindung

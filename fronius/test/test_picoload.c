@@ -8,6 +8,7 @@
 #include "devcfg.h"
 #include "imgarea.h"
 #include "picotool.h"
+#include "uf2.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -345,7 +346,7 @@ static void test_program(const char *tmp, const char *prog)
     CHECK(sh(cmd) == 0);
     CHECK(RUN_DIR("KB=1024", "ObenLinks") == 1 && !GREP("erase", "sim/log"));
     CHECK(RUN_DIR("", "Unbekannt") == 1 && !GREP("erase", "sim/log"));
-    CHECK(RUN_DIR("NODEV=1", "ObenLinks") == 1 && GREP("nicht im BOOTSEL", "out") && !GREP("erase", "sim/log"));
+    CHECK(RUN_DIR("NODEV=1", "ObenLinks") == 1 && GREP("nicht am USB", "out") && !GREP("erase", "sim/log"));
 
     /* zwei Picos mit derselben Adresse: nicht raten (B60C und 0CB6 haben die gleiche Summe) */
     snprintf(cmd, sizeof cmd, "cp '%s/vorher' '%s/sim/E660583883540CB6.flash'", tmp, tmp);
@@ -396,9 +397,9 @@ static void test_maps(void)
     }
     CHECK(map_segment(map0, "IMAGES", &s, &z) == 0 && s == PIMG_BASE && z == PIMG_SIZE);
     CHECK(map_segment(map1, "IMAGES", &s, &z) == 0 && s == PIMG_BASE && z == PIMG_SIZE);
-    CHECK(map_segment(map0, "FLASHCORE0", &s, &z) == 0 && s + z == PIMG_BASE);
-    CHECK(map_segment(map0, "FLASHCORE1", &s, &z) == 0 && s == PIMG_BASE + PIMG_SIZE);
-    CHECK(map_segment(map1, "FLASH", &s, &z) == 0 && s == PIMG_BASE + PIMG_SIZE);
+    CHECK(map_segment(map0, "FLASHCORE0", &s, &z) == 0 && s == CORE0_BASE && z == CORE0_SIZE);
+    CHECK(map_segment(map0, "FLASHCORE1", &s, &z) == 0 && s == CORE1_BASE && z == CORE1_SIZE);
+    CHECK(map_segment(map1, "FLASH", &s, &z) == 0 && s == CORE1_BASE && z == CORE1_SIZE);
 }
 
 int main(int argc, char **argv)
