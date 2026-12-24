@@ -9,7 +9,9 @@
 #include "idfile.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static int failed;              /**< Anzahl Fehler */
 
@@ -150,9 +152,41 @@ static void test_errors(void)
         "outval=inval += 1", "outval=sin(inval)", "outval=1; outval=2", "scalefactor=1; scalefactor=2",
         "scalefactor=1.5", "scalefactor=21", "scalefactor=", "scalfactor=2", "inval+1", "outval=()",
         "outval=0 && (1", "outval=1 ? 2 : x",
+        "outval=HOUR", "outval=HOUR inval", "outval=HOUR()", "outval=HOUR(inval", "outval=HOURS(inval)",
+        "outval=HOUR(inval) 3", "outval=MIN(inval)", "outval=inval(3)", "outval=0 && DAY(",
     };
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++)
         if (!invalid(bad[i])) { failed++; printf("FEHLER: '%s' wurde angenommen\n", bad[i]); }
+}
+
+/** Datumsfunktionen, deutsche Zeitzone. */
+static void test_date(void)
+{
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+    static const struct { const char *raw; int h, mi, s, d, mo, y, wd; } t[] = {
+        { "1798122309", 15, 25, 9, 24, 12, 2026, 4 },   /* Donnerstag, Winterzeit      */
+        { "1782864000", 2, 0, 0, 1, 7, 2026, 3 },       /* Mittwoch, Sommerzeit        */
+        { "1798412400", 0, 0, 0, 28, 12, 2026, 1 },     /* Montag, UTC ist noch Sonntag */
+        { "1798326000", 0, 0, 0, 27, 12, 2026, 0 },     /* Sonntag                     */
+        { "1774745999", 1, 59, 59, 29, 3, 2026, 0 },    /* letzte Sekunde Winterzeit   */
+        { "1774746000", 3, 0, 0, 29, 3, 2026, 0 },      /* erste Sekunde Sommerzeit    */
+        { "0", 1, 0, 0, 1, 1, 1970, 4 },
+    };
+    for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) {
+        CHECK(gives("outval=HOUR(inval)", t[i].raw, t[i].h));
+        CHECK(gives("outval=MINUTE(inval)", t[i].raw, t[i].mi));
+        CHECK(gives("outval=SECOND(inval)", t[i].raw, t[i].s));
+        CHECK(gives("outval=DAY(inval)", t[i].raw, t[i].d));
+        CHECK(gives("outval=MONTH(inval)", t[i].raw, t[i].mo));
+        CHECK(gives("outval=YEAR(inval)", t[i].raw, t[i].y));
+        CHECK(gives("outval=WDAY(inval)", t[i].raw, t[i].wd));
+    }
+    CHECK(gives("outval=HOUR(inval)*60+MINUTE(inval)", "1798122309", 925));
+    CHECK(gives("outval=-hour ( inval + 3600 ) % 12", "1798122309", -4));
+    CHECK(gives("outval=(WDAY(inval) == 0 || WDAY(inval) == 6 ? 0xff0000 : 0xffffff)", "1798326000", 0xff0000));
+    CHECK(gives("outval=inval < 0 ? HOUR(1/0) : DAY(inval)", "1798122309", 24));
+    CHECK(no_value("outval=HOUR(1/inval)", "0"));
 }
 
 static const char *cfg_text =
@@ -290,6 +324,7 @@ int main(int argc, char **argv)
     test_formulas();
     test_scale();
     test_errors();
+    test_date();
     test_idfile(argc > 1 ? argv[1] : "test_convert.tmp");
     test_multi(argc > 1 ? argv[1] : "test_convert.tmp");
     printf(failed ? "Umrechnung: %d Fehler\n" : "Umrechnung: alle Tests bestanden\n", failed);

@@ -25,6 +25,15 @@
  * Hexzahlen duerfen alle 32 Bit nutzen (0xffffffff ist -1). Namen sind
  * nicht case-sensitiv.
  *
+ * Datumsfunktionen machen aus einer Unix-Zeit in Sekunden ($UNIXTIME) eine
+ * Zahl in Ortszeit mit Sommerzeit:
+ * @code
+ * HOUR(x) 0..23   MINUTE(x) 0..59   SECOND(x) 0..59 (60 bei Schaltsekunden)
+ * DAY(x)  1..31   MONTH(x)  1..12   YEAR(x)   z.B. 2026
+ * WDAY(x) 0..6    0 = Sonntag, 1 = Montag, ... 6 = Samstag
+ * outval=HOUR(inval)*60+MINUTE(inval)
+ * @endcode
+ *
  * Fehler beim Rechnen (Division durch 0, Ueberlauf, Schiebeweite ausserhalb
  * 0..31, Rohwert keine Zahl oder zu gross) liefern keinen Wert. << schiebt
  * wie bei uint32_t, herausgeschobene Bits sind kein Fehler. Bei && || ?:

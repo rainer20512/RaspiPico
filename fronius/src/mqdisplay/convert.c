@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <time.h>
 
 #define SCALE_MAX   20      /**< groesster Betrag von scalefactor        */
 #define DIGITS_MAX  80      /**< so viele Ziffern eines Rohwerts zaehlen */
@@ -43,6 +44,14 @@ static const struct { const char *text; Op op; int prec; } ops[] = {
     { "*", OP_MUL, 10 }, { "/", OP_DIV, 10 }, { "%", OP_MOD, 10 },
     { "+", OP_ADD, 9 },  { "-", OP_SUB, 9 },  { "<", OP_LT, 7 },  { ">", OP_GT, 7 },
     { "&", OP_AND, 5 },  { "^", OP_XOR, 4 },  { "|", OP_OR, 3 },
+};
+
+/** Datumsfunktionen: Unix-Zeit in Sekunden -> Teil der Ortszeit. */
+typedef enum { FN_HOUR, FN_MINUTE, FN_SECOND, FN_DAY, FN_MONTH, FN_YEAR, FN_WDAY, FN_COUNT } Func;
+
+/** Namen der Datumsfunktionen in der Reihenfolge von Func. */
+static const char *func_names[FN_COUNT] = {
+    "HOUR", "MINUTE", "SECOND", "DAY", "MONTH", "YEAR", "WDAY"
 };
 
 static int32_t parse_ternary(Parser *ps);
@@ -110,7 +119,58 @@ static int32_t parse_literal(Parser *ps)
 }
 
 /*******************************************************************************
- * @brief   Liest Vorzeichen, !, ~, Klammern, Zahlen und inval.
+ * @brief   Berechnet eine Datumsfunktion.
+ * @param   ps  Zustand
+ * @param   fn  Funktion
+ * @param   v   Unix-Zeit in Sekunden
+ * @return  Teil der Ortszeit
+*******************************************************************************/
+static int32_t date_part(Parser *ps, Func fn, int32_t v)
+{
+    time_t t = v;
+    const struct tm *tm = localtime(&t);
+    if (!tm) return fail(ps, "ungueltige Zeit");
+    switch (fn) {
+    case FN_HOUR:   return tm->tm_hour;
+    case FN_MINUTE: return tm->tm_min;
+    case FN_SECOND: return tm->tm_sec;
+    case FN_DAY:    return tm->tm_mday;
+    case FN_MONTH:  return tm->tm_mon + 1;
+    case FN_YEAR:   return tm->tm_year + 1900;
+    case FN_WDAY:   return tm->tm_wday;
+    default:        return 0;
+    }
+}
+
+/*******************************************************************************
+ * @brief   Liest inval oder den Aufruf einer Datumsfunktion.
+ * @param   ps  Zustand, steht auf dem ersten Buchstaben
+ * @return  Wert
+*******************************************************************************/
+static int32_t parse_name(Parser *ps)
+{
+    size_t n = 0;
+    while (isalnum((unsigned char)ps->p[n]) || ps->p[n] == '_') n++;
+    const char *name = ps->p;
+    ps->p += n;
+    if (n == 5 && strncasecmp(name, "inval", n) == 0) return ps->inval;
+
+    int fn = 0;
+    while (fn < FN_COUNT && (strlen(func_names[fn]) != n || strncasecmp(name, func_names[fn], n) != 0)) fn++;
+    if (fn == FN_COUNT)
+        return fail(ps, "unbekannter Name, erlaubt sind inval, HOUR(), MINUTE(), SECOND(), DAY(), "
+                        "MONTH(), YEAR() und WDAY()");
+    if (peek(ps) != '(') return fail(ps, "'(' nach Funktionsnamen fehlt");
+    ps->p++;
+    int32_t v = parse_ternary(ps);
+    if (ps->err) return 0;
+    if (peek(ps) != ')') return fail(ps, "')' fehlt");
+    ps->p++;
+    return ps->skip ? 0 : date_part(ps, (Func)fn, v);
+}
+
+/*******************************************************************************
+ * @brief   Liest Vorzeichen, !, ~, Klammern, Zahlen, inval und Funktionen.
  * @param   ps  Zustand
  * @return  Wert
 *******************************************************************************/
@@ -134,14 +194,7 @@ static int32_t parse_unary(Parser *ps)
         return v;
     }
     if (isdigit((unsigned char)c)) return parse_literal(ps);
-    if (isalpha((unsigned char)c) || c == '_') {
-        size_t n = 0;
-        while (isalnum((unsigned char)ps->p[n]) || ps->p[n] == '_') n++;
-        if (n != 5 || strncasecmp(ps->p, "inval", 5) != 0)
-            return fail(ps, "unbekannter Name, erlaubt ist nur inval");
-        ps->p += n;
-        return ps->inval;
-    }
+    if (isalpha((unsigned char)c) || c == '_') return parse_name(ps);
     return fail(ps, c ? "unerwartetes Zeichen" : "Formel ist unvollstaendig");
 }
 

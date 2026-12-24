@@ -298,6 +298,11 @@ Fünftes Feld in `[Identifiers]`, zwei optionale Teile, durch Semikolon getrennt
 
 - Formel: `inval`, Dezimal- und Hexzahlen (bis `0xffffffff`), Klammern und
   `+ - * / % << >> < <= > >= == != & ^ | ~ ! && || ?:` mit dem Vorrang von C.
+- Datumsfunktionen machen aus einer Unix-Zeit (`$UNIXTIME`) eine Zahl in Ortszeit mit Sommerzeit: `HOUR(x)`,
+  `MINUTE(x)`, `SECOND(x)`, `DAY(x)`, `MONTH(x)` (1 bis 12), `YEAR(x)` (vierstellig) und `WDAY(x)` (0 = Sonntag,
+  1 = Montag bis 6 = Samstag, wie `%w`). Das Argument darf ein Ausdruck sein, die Funktionen sind kombinierbar:
+  `53, $UNIXTIME, , TAGMIN, outval=HOUR(inval)*60+MINUTE(inval)`. Der FormatStr bleibt dabei leer, denn bei
+  `$UNIXTIME` ist er immer ein Zeitformat und würde das Ergebnis noch einmal als Uhrzeit deuten.
 - Eine falsch geschriebene Umrechnung meldet mqdisplay beim Start und beendet sich.
 - Division durch 0, Überlauf, Schiebeweite außerhalb 0…31 oder ein Rohwert, der keine Zahl ist:
   Meldung auf stderr, auf stdout „(Umrechnung nicht moeglich)“, das Display behält den alten Wert.
