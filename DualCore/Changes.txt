@@ -246,3 +246,11 @@ Example:
      Core1 heap 8192 instead of 4096 (24 bytes + overhead per image).
      Host test: test/images. crossload never with -eraseall, it would erase
      the images.
+
+036. GUI: bggradopa of a screen or style changed the main opacity
+     lvgl_update.c LVGL_update_screen, SCREEN_BGGRADOPA: the value was set with
+     lv_obj_set_style_bg_main_opa, so it overwrote bgmainopa and the gradient
+     opacity was never set. lv_obj_set_style_bg_grad_opa is used now
+     (copy/paste error).
+     LVGL_update_style, STYLE_BGGRADOPA: same error, lv_style_set_bg_grad_opa is
+     used now instead of lv_style_set_bg_main_opa.

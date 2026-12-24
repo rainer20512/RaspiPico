@@ -60,7 +60,8 @@ void LVGL_update_screen ( lv_obj_t *obj, uint8_t propidx, Variant_T *newval )
       case SCREEN_BGMAINOPA:  lv_obj_set_style_bg_main_opa  (obj, V_Get_U8(newval),  LV_PART_MAIN); break;  
       case SCREEN_BGGRDCOLOR: lv_obj_set_style_bg_grad_color(obj, V_Get_Rgb(newval), LV_PART_MAIN); break;  
 /*  6 */        
-      case SCREEN_BGGRADOPA:  lv_obj_set_style_bg_main_opa  (obj, V_Get_U8(newval),  LV_PART_MAIN); break;  
+      //COP***** 036 *****
+      case SCREEN_BGGRADOPA:  lv_obj_set_style_bg_grad_opa  (obj, V_Get_U8(newval),  LV_PART_MAIN); break;  
       case SCREEN_BGGRADDIR:  lv_obj_set_style_bg_grad_dir  (obj, V_Get_U8(newval),  LV_PART_MAIN); break;  
       case SCREEN_BGMAINSTOP: lv_obj_set_style_bg_main_stop (obj, V_Get_U8(newval),  LV_PART_MAIN); break;  
       case SCREEN_BGGRADSTOP: lv_obj_set_style_bg_grad_stop (obj, V_Get_U8(newval),  LV_PART_MAIN); break;  
@@ -85,7 +86,8 @@ void LVGL_update_style  ( lv_style_t *style, uint8_t propidx, Variant_T *v )
       case STYLE_BGCOLOR:      if (bSet) lv_style_set_bg_color         (style, V_Get_Rgb(v)); else lv_style_remove_prop(style, LV_STYLE_BG_COLOR);      break;
       case STYLE_BGMAINOPA:    if (bSet) lv_style_set_bg_main_opa      (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_MAIN_OPA);   break;
       case STYLE_BGGRDCOLOR:   if (bSet) lv_style_set_bg_grad_color    (style, V_Get_Rgb(v)); else lv_style_remove_prop(style, LV_STYLE_BG_GRAD_COLOR); break;
-      case STYLE_BGGRADOPA:    if (bSet) lv_style_set_bg_main_opa      (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_GRAD_OPA);   break;
+      //COP***** 036 *****
+      case STYLE_BGGRADOPA:    if (bSet) lv_style_set_bg_grad_opa      (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_GRAD_OPA);   break;
       case STYLE_BGGRADDIR:    if (bSet) lv_style_set_bg_grad_dir      (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_GRAD_DIR);   break;
 /* 11 */
       case STYLE_BGMAINSTOP:   if (bSet) lv_style_set_bg_main_stop     (style, V_Get_U8(v));  else lv_style_remove_prop(style, LV_STYLE_BG_MAIN_STOP);  break;
