@@ -31,7 +31,9 @@
   <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;Source Files"/>
   <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;Source Files;inc"/>
   <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;Source Files;inc;config"/>
-  <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;Source Files;XML"/>
+  <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;Source Files;inc;dev"/>
+  <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;Source Files;src"/>
+  <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;Source Files;src;dev"/>
   <ProjectSessionItem path="DualCore-Core0;DualCore-Core0;System Files"/>
  </Project>
  <Register1>
@@ -69,10 +71,10 @@
   <Watches active="0" update="Never"/>
  </Watch4>
  <Files>
-  <SessionOpenFile windowGroup="DockEditLeft" x="11" y="145" useTextEdit="1" path="main.c" left="0" top="130" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="5" y="67" useTextEdit="1" path="main.c" left="0" selected="1" top="65" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="32" y="41" useTextEdit="1" path="../common/include/task/minitask.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="17" y="948" useTextEdit="1" path="../common/src/interpreters.c" left="0" top="928" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="25" y="39" useTextEdit="1" path="include/config/config.h" left="0" top="0" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="39" useTextEdit="1" path="include/config/config.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="72" y="538" useTextEdit="1" path="../GUI/gui_def.c" left="0" top="535" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="89" useTextEdit="1" path="../common/include/cmdline.h" left="0" top="13" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="25" y="30" useTextEdit="1" path="../GUI/gui_lists.h" left="0" top="0" codecName="Default"/>
@@ -103,29 +105,19 @@
   <SessionOpenFile windowGroup="DockEditLeft" x="29" y="48" useTextEdit="1" path="include/debug.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="130" useTextEdit="1" path="C:/Users/bimse/AppData/Local/Rowley Associates Limited/CrossWorks for ARM/v5/packages/libraries/pico-sdk/src/rp2_common/hardware_i2c/i2c.c" left="0" top="76" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="280" useTextEdit="1" path="../common/src/system/debug_io.c" left="0" top="245" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="30" y="148" useTextEdit="1" path="../GUI/variant.c" left="0" top="75" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="30" y="148" useTextEdit="1" path="../GUI/variant.c" left="0" top="61" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="227" useTextEdit="1" path="../GUI/dp_lists.c" left="0" top="159" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="96" y="25" useTextEdit="1" path="../GUI/lvgl_update.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="16" y="229" useTextEdit="1" path="../GUI/lvgl_update.c" left="0" top="156" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="55" y="58" useTextEdit="1" path="../GUI/dp_lists.h" left="0" top="2" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="19" y="28" useTextEdit="1" path="../GUI/gui_editdef.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="38" useTextEdit="1" path="../GUI/variant.h" left="0" top="9" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="2" y="36" useTextEdit="1" path="../common/src/system/util.c" left="0" top="3" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="2" y="210" useTextEdit="1" path="../GUI/gui_editdef.c" left="0" top="160" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="2" y="360" useTextEdit="1" path="../GUI/gui_def.h" left="0" top="322" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="26" y="63" useTextEdit="1" path="../XML/i2c_specs.h" left="0" top="16" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="52" y="33" useTextEdit="1" path="../common/include/debug/debug_helper.h" left="0" top="0" codecName="Default"/>
   <SessionOpenFile windowGroup="DockEditLeft" x="0" y="99" useTextEdit="1" path="../lvgl/src/misc/lv_area.c" left="0" top="64" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="68" y="231" useTextEdit="1" path="../Changes.txt" left="0" top="159" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="8" y="41" useTextEdit="1" path="C:/Users/bimse/AppData/Local/Rowley Associates Limited/CrossWorks for ARM/v5/packages/libraries/pico-sdk/src/rp2_common/pico_unique_id/include/pico/unique_id.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="../common/include/config/global.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="27" y="24" useTextEdit="1" path="../common/include/config/pinconfig.cfg" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="34" y="58" useTextEdit="1" path="../common/src/dev/i2cx.c" left="0" top="9" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="21" useTextEdit="1" path="../common/include/dev/i2cx.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="59" y="97" useTextEdit="1" path="../common/src/dev/uarts.c" left="0" top="57" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="21" useTextEdit="1" path="../common/include/dev/uarts.h" left="0" top="0" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="37" y="85" useTextEdit="1" path="../common/src/dev/Init_Spi.c" left="0" top="36" codecName="Default"/>
-  <SessionOpenFile windowGroup="DockEditLeft" x="0" y="0" useTextEdit="1" path="Core0.hzp" left="0" selected="1" top="183" codecName="Default"/>
+  <SessionOpenFile windowGroup="DockEditLeft" x="68" y="231" useTextEdit="1" path="../Changes.txt" left="0" top="228" codecName="Default"/>
  </Files>
  <ARMCrossStudioWindow activeProject="DualCore-Core0" fileDialogDefaultFilter="*" autoConnectTarget="CMSIS-DAP" buildConfiguration="THUMB Debug" sessionSettings="" debugSearchFileMap="" fileDialogInitialDirectory="E:/GIT-Repos/RaspiPico/DualCore/GUI" debugSearchPath="" autoConnectCapabilities="388479"/>
 </session>
