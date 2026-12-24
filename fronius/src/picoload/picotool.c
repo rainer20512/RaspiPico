@@ -4,42 +4,11 @@
 *******************************************************************************/
 #include "picotool.h"
 
-#include <ctype.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-/*******************************************************************************
- * @brief   Normiert eine ID.
- * @see     picotool.h
-*******************************************************************************/
-int pico_id_parse(const char *text, char id[PICO_ID_LEN])
-{
-    if (text[0] == '0' && (text[1] == 'x' || text[1] == 'X')) text += 2;
-    int n = 0;
-    for (; n < PICO_ID_LEN - 1; n++) {
-        if (!isxdigit((unsigned char)text[n])) return -1;
-        id[n] = (char)toupper((unsigned char)text[n]);
-    }
-    id[n] = '\0';
-    return text[n] == '\0' ? 0 : -1;
-}
-
-/*******************************************************************************
- * @brief   I2C-Adresse zu einer ID.
- * @see     picotool.h
-*******************************************************************************/
-int pico_id_address(const char *id)
-{
-    unsigned sum = 0;
-    for (int i = 0; i < PICO_ID_LEN - 1; i += 2) {
-        char hex[3] = { id[i], id[i + 1], '\0' };
-        sum += (unsigned)strtoul(hex, NULL, 16);
-    }
-    return (int)((sum & 0xFF) % 0x70 + 8);      /* die Firmware summiert in uint8_t */
-}
 
 /*******************************************************************************
  * @brief   Startet picotool und wartet auf das Ende.
@@ -146,13 +115,13 @@ int picotool_parse_info(const char *text, PicoDevice *dev, int max)
  * @brief   Sucht alle Picos im BOOTSEL-Modus.
  * @see     picotool.h
 *******************************************************************************/
-int picotool_scan(const char *tool, PicoDevice *dev, int max)
+int picotool_scan(const char *tool, PicoDevice *dev, int max, int show)
 {
     static char out[16384];
     char *argv[] = { (char *)tool, "info", "-d", NULL };
     if (run(argv, out, sizeof out) < 0) return -1;
     int n = picotool_parse_info(out, dev, max);
-    if (n == 0) fprintf(stderr, "%s meldet:\n%s\n", tool, out);     /* z.B. fehlende Rechte */
+    if (n == 0 && show) fprintf(stderr, "%s meldet:\n%s\n", tool, out);
     return n;
 }
 

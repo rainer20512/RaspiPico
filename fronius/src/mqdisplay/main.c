@@ -17,9 +17,10 @@
  *     wiederholt, sobald der Schwung Nachrichten eines frpoll-Zyklus
  *     vorbei ist (MQD_QUIET_MS ohne neue Nachricht). Unveraenderte Werte
  *     loesen nichts aus.
- *  -# parallel dazu bekommen die Displays aus [I2C] (DeviceAddr)
- *     ihre Werte ueber I2C (siehe display.h). Das haengt nicht von der
- *     Auswahl fuer die Ausgabe ab. Ohne DeviceAddr bleibt I2C unbenutzt.
+ *  -# parallel dazu bekommen die Displays aus [I2C] ihre Werte, mit
+ *     DeviceSerial ueber USB, mit DeviceAddr ueber I2C. Das machen eigene
+ *     Threads (siehe display.h) und haengt nicht von der Auswahl fuer die
+ *     Ausgabe ab. Ohne DeviceAddr bleibt I2C unbenutzt.
  *  -# $UNIXTIME und $IDLETIME (siehe sysname.h) liefert mqdisplay selbst.
  *     Sie gehen bei jeder Aenderung an die Displays, loesen aber keine
  *     Ausgabe auf stdout aus
@@ -61,6 +62,9 @@
 #define MQD_RETAINED_WAIT 1500  /**< Wartezeit auf retained Werte in ms  */
 #define MQD_QUIET_MS      300   /**< Ruhezeit nach der letzten Nachricht,
                                      bevor eine Aenderung ausgegeben wird */
+#define MQD_FIRST_WAIT    3000  /**< so lange vor der ersten Ausgabe auf die
+                                     Displays warten, in ms               */
+#define MQD_ONCE_WAIT     30000 /**< dasselbe mit -1                      */
 
 /** Ergebnis der Umrechnung eines Werts. */
 typedef enum {
@@ -81,13 +85,15 @@ typedef struct {
     char text[64];              /**< outval oder formatierte Zeit    */
 } Converted;
 
-/** Alle empfangenen Werte und der Status von frpoll. */
+/** Alle empfangenen Werte und der Status von frpoll. Nur der Hauptthread aendert
+    sie, die Threads der Displays lesen sie ueber lookup_value(). items, count,
+    sys und conv deshalb nur unter displays_lock() aendern. */
 typedef struct {
     const char *prefix;         /**< TopicPrefix                     */
     const MqdConfig *cfg;       /**< Konfiguration ([Identifiers])   */
     const Selection *sel;       /**< Auswahl, NULL = alle            */
     ShowLevel show;             /**< Umfang der Ausgabe (-v)         */
-    const Displays *displays;   /**< Datenpunkte der Picos           */
+    Displays   *displays;       /**< Datenpunkte der Picos           */
     int   dirty;                /**< relevanter Wert hat sich geaendert */
     int   changed;              /**< irgendein Wert hat sich geaendert  */
     struct timespec last_msg;   /**< Zeitpunkt der letzten Nachricht */
@@ -265,6 +271,7 @@ static void update_system(Store *st, Displays *d)
                                                             : (long long)watch_idle(&st->watch, now_ms()));
         if (strcmp(raw, it->raw) == 0) continue;
 
+        displays_lock(d);
         memcpy(old, st->conv, sizeof old);
         snprintf(it->name, sizeof it->name, "%s", sysname_text((SysName)s));
         snprintf(it->raw, sizeof it->raw, "%s", raw);
@@ -275,6 +282,7 @@ static void update_system(Store *st, Displays *d)
             if (st->conv[i].state == CONV_NONE || strcmp(old[i].text, st->conv[i].text) != 0)
                 displays_notify_name(d, e->display);
         }
+        displays_unlock(d);
     }
 }
 
@@ -305,16 +313,16 @@ static void on_message(void *user, const char *topic, const char *payload, int r
     }
     if (!retained) watch_value(&st->watch, now_ms());
     Item *it = (Item *)store_find(st, name);
+    if (it ? strcmp(it->raw, payload) == 0 : st->count >= MAX_VALUES)
+        return;                                 /* unveraendert oder kein Platz */
+    displays_lock(st->displays);
     if (!it) {
-        if (st->count >= MAX_VALUES) return;
         it = &st->items[st->count++];
         snprintf(it->name, sizeof it->name, "%s", name);
-        it->raw[0] = '\0';
-    } else if (strcmp(it->raw, payload) == 0) {
-        return;                                 /* unveraendert */
     }
     snprintf(it->raw, sizeof it->raw, "%s", payload);
     convert_item(st, it);
+    displays_unlock(st->displays);
     st->changed = 1;
     if (is_relevant(st, name)) st->dirty = 1;
 }
@@ -565,7 +573,9 @@ int main(int argc, char **argv)
     watch_value(&st.watch, now_ms());       /* die Zeit laeuft ab dem Start */
 
     displays_init(&displays, cfg.displays, cfg.display_count, lookup_value, &st);
-    if (cfg.display_count > 0 && pico_open(&displays.bus, cfg.i2c_bus) != 0) {
+    int i2c = 0;
+    for (int i = 0; i < cfg.display_count; i++) i2c |= !cfg.displays[i].serial[0];
+    if (i2c && pico_open(&displays.bus, cfg.i2c_bus) != 0) {
         fprintf(stderr, "/dev/i2c-%d: %s\n", cfg.i2c_bus, strerror(errno));
         return 1;
     }
@@ -592,7 +602,9 @@ int main(int argc, char **argv)
 
     /* zuerst die Displays: danach sind die Datenpunkte und ihr Typ bekannt */
     update_system(&st, &displays);
-    if (running) displays_service(&displays);
+    if (displays_start(&displays) != 0) { mqtt_close(mq); return 1; }
+    for (int w = opt.once ? MQD_ONCE_WAIT : MQD_FIRST_WAIT; w > 0 && running; w -= 100)
+        if (displays_wait_first(&displays, 100)) break;
     if (running) print_values(&cfg, &st, sel, mqtt_is_connected(mq));
     st.dirty = st.changed = 0;
 
@@ -614,14 +626,15 @@ int main(int argc, char **argv)
             st.changed = 0;
             displays_notify(&displays);
         }
-        for (int bus, addr; pico_notify_receive(notify, &bus, &addr); )
-            if (bus == cfg.i2c_bus) displays_reload(&displays, addr);
+        for (PicoNotify msg; pico_notify_receive(notify, &msg); ) {
+            if (msg.id[0])                   displays_reload_usb(&displays, msg.id);
+            else if (msg.bus == cfg.i2c_bus) displays_reload(&displays, msg.addr);
+        }
         update_system(&st, &displays);
-        displays_service(&displays);
         check_stall(&st, connected, klog);
     }
 
     mqtt_close(mq);
-    pico_close(&displays.bus);
+    displays_stop(&displays);
     return 0;
 }

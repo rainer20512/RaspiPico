@@ -92,7 +92,7 @@ static int squeezes(const char *in, const char *want)
 
 int main(void)
 {
-    static const PicoIo io = { sim_write, sim_read };
+    static const PicoIo io = { .write = sim_write, .read = sim_read };
     PicoBus bus = { -1, &io, NULL };
     int packets;
 
@@ -127,15 +127,17 @@ int main(void)
     CHECK(!pico_version_ok(PICO_VERSION(1, 1, 2)) && !pico_version_ok(PICO_VERSION(2, 0, 0)));
 
     /* Nachricht an mqdisplay */
-    int b = 0, a = 0;
+    PicoNotify m;
     CHECK(pico_notify_send(1, 0x24) == 0);              /* niemand da */
-    CHECK(pico_notify_receive(-1, &b, &a) == 0);
+    CHECK(pico_notify_send_usb("E6611C08CB918622") == 0);
+    CHECK(pico_notify_receive(-1, &m) == 0);
     int fd = pico_notify_open();
-    CHECK(fd >= 0 && pico_notify_receive(fd, &b, &a) == 0);
-    CHECK(pico_notify_send(1, 0x24) && pico_notify_send(3, 0x25));
-    CHECK(pico_notify_receive(fd, &b, &a) && b == 1 && a == 0x24);
-    CHECK(pico_notify_receive(fd, &b, &a) && b == 3 && a == 0x25);
-    CHECK(pico_notify_receive(fd, &b, &a) == 0);
+    CHECK(fd >= 0 && pico_notify_receive(fd, &m) == 0);
+    CHECK(pico_notify_send(1, 0x24) && pico_notify_send_usb("E6611C08CB918622") && pico_notify_send(3, 0x25));
+    CHECK(pico_notify_receive(fd, &m) && m.bus == 1 && m.addr == 0x24 && !m.id[0]);
+    CHECK(pico_notify_receive(fd, &m) && m.bus == -1 && m.addr == 0x77 && !strcmp(m.id, "E6611C08CB918622"));
+    CHECK(pico_notify_receive(fd, &m) && m.bus == 3 && m.addr == 0x25 && !m.id[0]);
+    CHECK(pico_notify_receive(fd, &m) == 0);
 
     printf(failed ? "i2csetup: %d Fehler\n" : "i2csetup: alle Tests bestanden\n", failed);
     return failed != 0;

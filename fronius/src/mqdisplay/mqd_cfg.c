@@ -191,8 +191,10 @@ static const IniKey keys[] = {
 
 /*******************************************************************************
  * @brief   Liest eine Geraetezeile in [I2C]:
- *          DeviceID=<ID>, DeviceName=<Name>, DeviceAddr=<Adresse>
- *          Die Reihenfolge ist egal, nur DeviceAddr muss vorhanden sein.
+ *          DeviceID=<ID>, DeviceName=<Name>, DeviceAddr=<Adresse> oder
+ *          DeviceID=<ID>, DeviceName=<Name>, DeviceSerial=<ID des Pico>
+ *          Die Reihenfolge ist egal, nur DeviceAddr oder DeviceSerial muss
+ *          vorhanden sein.
  * @param   c       Konfiguration
  * @param   line    Zeile, wird veraendert
  * @param   path    Dateiname fuer Fehlermeldungen
@@ -201,7 +203,7 @@ static const IniKey keys[] = {
 *******************************************************************************/
 static int add_device(MqdConfig *c, char *line, const char *path, int lineno)
 {
-    DisplayCfg d = { "ohne Namen", 0 };
+    DisplayCfg d = { "ohne Namen", 0, "" };
     char *save;
     for (char *part = strtok_r(line, ",", &save); part; part = strtok_r(NULL, ",", &save)) {
         char *eq = strchr(part, '=');
@@ -217,27 +219,71 @@ static int add_device(MqdConfig *c, char *line, const char *path, int lineno)
                         path, lineno, value);
                 return -1;
             }
+        } else if (strcasecmp(key, "DeviceSerial") == 0) {
+            if (d.serial[0] || pico_id_parse_exact(value, d.serial) != 0) {
+                fprintf(stderr, "%s:%d: DeviceSerial '%s' ist ungueltig oder doppelt (genau 16 Hexziffern, siehe picoload -s)\n",
+                        path, lineno, value);
+                return -1;
+            }
         } else if (strcasecmp(key, "DeviceName") == 0) {
             if (*value) snprintf(d.name, sizeof d.name, "%s", value);
         } else if (strcasecmp(key, "DeviceID") != 0) {      /* DeviceID ist nur Information */
-            fprintf(stderr, "%s:%d: unbekannte Angabe '%s', erlaubt: DeviceID, DeviceName, DeviceAddr\n",
+            fprintf(stderr, "%s:%d: unbekannte Angabe '%s', erlaubt: DeviceID, DeviceName, DeviceAddr, DeviceSerial\n",
                     path, lineno, key);
             return -1;
         }
     }
-    if (d.address == 0) {
-        fprintf(stderr, "%s:%d: DeviceAddr fehlt\n", path, lineno);
+    if ((d.address != 0) == (d.serial[0] != '\0')) {
+        fprintf(stderr, d.address ? "%s:%d: nur DeviceAddr oder DeviceSerial angeben, nicht beides\n"
+                                  : "%s:%d: DeviceAddr oder DeviceSerial fehlt\n", path, lineno);
         return -1;
     }
-    for (int i = 0; i < c->display_count; i++)
-        if (c->displays[i].address == d.address) {
-            fprintf(stderr, "%s:%d: DeviceAddr 0x%02x gibt es schon (%s)\n", path, lineno,
-                    d.address, c->displays[i].name);
+    int usb = 0;
+    for (int i = 0; i < c->display_count; i++) {
+        const DisplayCfg *o = &c->displays[i];
+        usb += o->serial[0] != '\0';
+        if (strcmp(o->serial, d.serial) != 0 || (!d.serial[0] && o->address != d.address)) continue;
+        if (d.serial[0])
+            fprintf(stderr, "%s:%d: DeviceSerial %s gibt es schon (%s)\n", path, lineno, d.serial, o->name);
+        else
+            fprintf(stderr, "%s:%d: DeviceAddr 0x%02x gibt es schon (%s)\n", path, lineno, d.address, o->name);
+        return -1;
+    }
+    if (d.serial[0]) {
+        if (usb >= PICO_USB_MAX) {
+            fprintf(stderr, "%s:%d: mehr als %d Displays am USB\n", path, lineno, PICO_USB_MAX);
             return -1;
         }
-    c->displays[c->display_count++] = d;    /* Platz reicht fuer jede Adresse */
+        d.address = pico_id_address(d.serial);
+    }
+    c->displays[c->display_count++] = d;    /* Platz reicht fuer jede Adresse und USB */
     return 0;
 }
+
+/*******************************************************************************
+ * @brief   Entfernt Displays mit DeviceAddr, die auch mit DeviceSerial in der
+ *          cfg stehen, und meldet sie. Am USB antwortet der Pico nicht auf I2C.
+ * @param   c     Konfiguration
+ * @param   path  Dateiname fuer die Meldung
+*******************************************************************************/
+static void drop_duplicates(MqdConfig *c, const char *path)
+{
+    int n = 0;
+    for (int i = 0; i < c->display_count; i++) {
+        const DisplayCfg *d = &c->displays[i], *usb = NULL;
+        for (int k = 0; !d->serial[0] && !usb && k < c->display_count; k++)
+            if (c->displays[k].serial[0] && c->displays[k].address == d->address) usb = &c->displays[k];
+        if (usb) {
+            fprintf(stderr, "%s: DeviceAddr 0x%02x (%s) gehoert zum Pico %s (%s). Es gilt USB, "
+                            "die Zeile mit DeviceAddr wird ignoriert\n",
+                    path, d->address, d->name, usb->serial, usb->name);
+            continue;
+        }
+        c->displays[n++] = *d;
+    }
+    c->display_count = n;
+}
+
 /*******************************************************************************
  * @brief   Zeilen-Handler: bekannte Abschnitte auswerten, [Identifiers]
  *          ueberspringen (liest idfile_load), andere Abschnitte einmal
@@ -352,6 +398,7 @@ int mqd_cfg_load(const char *path, MqdConfig *cfg, int required)
         return 0;
     }
     if (rc != 0) return -1;
+    drop_duplicates(cfg, path);
 
     if (idfile_load(path, &cfg->ids) < 0) return -1;
     if (cfg->ids.count == 0)

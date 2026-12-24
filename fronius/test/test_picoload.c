@@ -239,9 +239,10 @@ static void test_devices(const char *tmp)
           "DeviceID=1, DeviceName=ObenLinks,  DeviceAddr=0x77 ; Kommentar\n; DeviceID=3, DeviceName=Aus, DeviceAddr=0x21\n"
           "DeviceAddr=32, DeviceName=ObenRechts\nDeviceID=4, DeviceAddr=0x22\n[Identifiers]\n1, X, , Y\n", f);
     fclose(f);
-    CHECK(devcfg_load(path, c, 4) == 2);
-    CHECK(devcfg_by_name(c, 2, "obenrechts") == 1 && c[1].address == 0x20);
-    CHECK(devcfg_by_address(c, 2, 0x77) == 0 && devcfg_by_address(c, 2, 0x30) == -1);
+    CHECK(devcfg_load(path, c, 4) == 3 && devcfg_bus(path) == 1);
+    CHECK(devcfg_by_name(c, 3, "obenrechts") == 1 && c[1].address == 0x20);
+    CHECK(devcfg_by_address(c, 3, 0x77) == 0 && devcfg_by_address(c, 3, 0x30) == -1);
+    CHECK(c[2].address == 0x22 && !c[2].name[0] && !strcmp(c[2].number, "4"));
     CHECK(devcfg_load("/gibt/es/nicht.cfg", c, 4) == -1);
 }
 
@@ -407,6 +408,7 @@ int main(int argc, char **argv)
     snprintf(cmd, sizeof cmd, "mkdir -p '%s'", argv[1]);
     CHECK(sh(cmd) == 0);
     snprintf(dir, sizeof dir, "%s/bilder", argv[1]);
+    setenv("PICO_USB_DIR", "/gibt/es/nicht", 1);        /* echte Picos am USB zaehlen nicht */
 
     /* Fehlermeldungen der Programmteile gehoeren hier zum Test */
     snprintf(cmd, sizeof cmd, "%s/stderr.txt", argv[1]);

@@ -283,3 +283,13 @@ Example:
      Raspi was waiting for the answer already.
      Host tests: test/usb ( TinyUSB with a simulated controller ), test/xml has
      link_i2c.c and my_i2c_addr now, fronius/test/test_frame.c.
+
+038. Raspi: displays can be connected by USB
+     fronius/src/i2c/pico_usb.c is a second transport below the protocol of
+     pico_i2c.c, the Pico is found by the ID of its flash. The firmware of
+     change 037 is needed, both cores are not changed.
+     mqdisplay.cfg: DeviceSerial=<ID> instead of DeviceAddr. mqdisplay has a
+     thread for each display on USB and one for the I2C bus. i2csetup accepts
+     address, ID or DeviceName. picoload -s prints the device lines for
+     mqdisplay.cfg. Description: fronius/PROJEKT.md.
+     Host tests: fronius/test/test_usb.c, test_block.c.

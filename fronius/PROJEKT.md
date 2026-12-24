@@ -1,6 +1,6 @@
 # Projekt fronius: Smart-Meter-Werte per MQTT
 
-Stand: 22.12.2026 (frpoll nach 192.168.1.10 umgezogen, Feld Umrechnung in mqdisplay)
+Stand: 24.12.2026 (Picos auch über USB, der Dienst auf 192.168.1.66 spricht ObenLinks seit 22:21 Uhr so an)
 
 ## Ziel
 
@@ -14,7 +14,7 @@ schreiben und von dort anzeigen bzw. weiterverwenden (z. B. später von einem Pi
 | Wechselrichter (Fronius) | 192.168.1.30 | Solar API v1, ohne Anmeldung |
 | Smart Meter IP 5kA-3 | 192.168.1.31 | eigene REST-API braucht JWT, wird **nicht** genutzt |
 | Raspberry Pi „rpi-nodered“ (Debian 13) | 192.168.1.10 | Benutzer `rainer`, **frpoll** in `~/fronius`, Broker mosquitto, Node-RED |
-| Raspberry Pi 4 (Raspbian) | 192.168.1.66 | Benutzer `rainer`, **mqdisplay** in `~/fronius`, I2C zu den Picos |
+| Raspberry Pi 4 (Raspbian) | 192.168.1.66 | Benutzer `rainer`, **mqdisplay** in `~/fronius`, I2C und USB zu den Picos |
 | Windows-PC „Pizzakarton“ | – | alle Quellen in `E:\GIT-Repos\RaspiPico\fronius` |
 
 ## Datenquelle: Fronius Solar API v1
@@ -34,7 +34,7 @@ http://192.168.1.30/solar_api/v1/GetMeterRealtimeData.cgi?Scope=System
 ```
 Wechselrichter --HTTP--> frpoll (1.10) --MQTT--> mosquitto (1.10) --MQTT--> mqdisplay (1.66)
                                                             \--> weitere Abonnenten (z. B. MQTT Explorer)
-mqdisplay --I2C--> Pico-Display(s), Layout per XML-Datei mit i2csetup geladen
+mqdisplay --USB oder I2C--> Pico-Display(s), Layout per XML-Datei mit i2csetup geladen
 ```
 
 ### MQTT-Topics
@@ -152,7 +152,7 @@ Keepalive = 60
 Bus = 1                  ; /dev/i2c-1
 
 DeviceID=1, DeviceName=ObenLinks,  DeviceAddr=0x77    ; eine Zeile je Pico
-DeviceID=2, DeviceName=ObenRechts, DeviceAddr=0x20
+DeviceID=2, DeviceName=ObenRechts, DeviceAddr=0x20    ; am USB: DeviceSerial=<ID> statt DeviceAddr
 
 [Identifiers]            ; erzeugt mit: frpoll -w mqdisplay.cfg
 ...
@@ -171,10 +171,11 @@ Vorlage `mqdisplay.service`, Installation steht im Kopf der Datei (braucht sudo 
   06:45 Uhr in einen Timeout und wurde samt root-Shell geschlossen. Hinweise auf einen Absturz gab es nicht.
 - Nie zwei mqdisplay mit derselben `ClientId` am Broker betreiben, sie werfen sich gegenseitig hinaus.
 
-### mqdisplay – Werte an Pico-Displays (I2C)
+### mqdisplay – Werte an Pico-Displays (I2C und USB)
 
 - Jeder Pico hat eine Zeile in `[I2C]` (Format vom Nutzer festgelegt, 22.12.2026). Wichtig ist nur `DeviceAddr`
-  (dezimal oder `0x`, 0x03 bis 0x77, jede nur einmal). `DeviceName` steht in den Meldungen, `DeviceID` ist rein
+  (dezimal oder `0x`, 0x03 bis 0x77, jede nur einmal) oder bei einem Pico am USB `DeviceSerial`, siehe
+  nächster Abschnitt. `DeviceName` steht in den Meldungen, `DeviceID` ist rein
   informativ, beide dürfen fehlen. Eine fehlerhafte Zeile beendet den Start. Die Anzahl ist nur durch die
   möglichen Adressen begrenzt. Die früheren Abschnitte `[Display ...]` gibt es nicht mehr, sie werden ignoriert.
 - Ohne Gerätezeile bleibt I2C unbenutzt. Die Anzeige auf stdout ist davon unabhängig.
@@ -213,19 +214,50 @@ Vorlage `mqdisplay.service`, Installation steht im Kopf der Datei (braucht sudo 
   - Meldungstexte des Pico können weiterhin verstümmelt sein (1 bis 3 von 1000), das ist nur Anzeige. Ein beim
     Schreiben verfälschter Wert fiele nicht auf und stünde bis zur nächsten Änderung.
 - Ein nicht erreichbarer Pico kostet je Versuch rund 0,2 s, ein dauerhaft beschäftigter 2 s. Danach macht mqdisplay
-  bei ihm 5 bis 60 s Pause, die anderen laufen weiter. Hält ein Pico die Busleitungen fest, stehen alle.
+  bei ihm 5 bis 60 s Pause, die anderen laufen weiter. Hält ein Pico die Busleitungen fest, stehen alle am I2C-Bus.
 - Test ohne Pico: `make test` (prüft auch die Umrechnung und i2csetup).
+
+### Picos am USB
+
+- Seit 24.12.2026, Schritt 3 des Umbaus auf USB. Nötig ist Core0 ab Changes 037, das XML bleibt gleich.
+- In der cfg steht `DeviceSerial=<ID>` statt `DeviceAddr`: genau 16 Hexziffern, Groß-/Kleinschreibung egal, jede nur
+  einmal. Beides in einer Zeile ist ein Fehler. Die Zeilen gibt `picoload -s` fertig aus.
+- Der Port wird über den Namen `/dev/serial/by-id/usb-Raspberry_Pi_Pico_<ID>-if00` gefunden, die USB-Buchse ist also
+  egal. Fehlt der Pico, nennt die Meldung die gefundenen IDs, und mqdisplay versucht es nach 5 bis 60 s wieder.
+- Steht derselbe Pico auch mit `DeviceAddr` in der cfg (die Adresse ergibt sich aus der ID), gilt USB. Die
+  überzählige Zeile wird gemeldet und ignoriert. Zwei Picos am USB dürfen dieselbe I2C-Adresse haben.
+- **Threads:** Jedes Display am USB hat eine eigene Verbindung und einen eigenen Thread, alle am I2C-Bus teilen sich
+  einen weiteren. Ein hängendes Display hält die am USB nie auf. Der Hauptthread liest MQTT und rechnet um, die
+  anderen senden. Gemeinsames schützt `displays_lock()`, während einer Übertragung ist es nicht gesperrt.
+- `pico_usb.c` ist nur ein anderer Übertragungsweg (`PicoIo`) unter dem Protokoll in `pico_i2c.c`. Jedes Paket hat
+  eine CRC (`src/common/pico_frame.h`), deshalb entfallen die doppelten Abfragen und die Pausen von I2C. Nach jedem
+  Fehler wird die Verbindung geschlossen und neu geöffnet.
+- Sobald ein Programm über USB mit dem Pico gesprochen hat, antwortet er nicht mehr auf I2C, bis alle Programme den
+  Port geschlossen haben. mqdisplay hält ihn dauernd offen.
+- Mehrere Programme dürfen den Port offen haben, sprechen darf nur, wer die Sperre hat (`flock`, dazu `TIOCEXCL`
+  gegen fremde Programme). mqdisplay hält sie nur beim Senden, i2csetup während des ganzen Ladens.
+- Den Port nie mit 1200 Baud öffnen. Der Pico beachtet es nicht, andere Firmware wechselt dabei in den BOOTSEL-Modus.
+- Test ohne Pico: `make test`. `test_usb.c` baut Picos an Pseudoterminals nach, die Umgebungsvariable
+  `PICO_USB_DIR` nennt dafür einen anderen Ordner als `/dev/serial/by-id`.
+- Ein mqdisplay vor diesem Stand lehnt eine cfg mit `DeviceSerial` mit Rückgabewert 2 ab. Wer zum alten Programm
+  zurückgeht, braucht also auch die alte cfg.
 
 ### i2csetup – Layout auf ein Pico-Display laden
 
 ```
-i2csetup [-b bus] <adresse> [xml-datei]        z. B. ./i2csetup 0x77 ~/i2c/labeltest.xml
+i2csetup [-b bus] [-c cfg] <display> [xml-datei]
+   ./i2csetup 0x77 ~/i2c/labeltest.xml                 I2C-Adresse
+   ./i2csetup E6611C08CB918622 ~/i2c/labeltest.xml     ID eines Pico am USB
+   ./i2csetup ObenLinks ~/i2c/labeltest.xml            DeviceName aus der cfg, USB oder I2C
 ```
+- Der Name wird in `mqdisplay.cfg` im aktuellen Ordner gesucht, sonst `-c`. Von dort kommt auch der I2C-Bus. Genau 16
+  Hexziffern sind immer eine ID, eine Zahl immer eine Adresse.
+- Antwortet eine I2C-Adresse nicht und hängt ein Pico mit dieser Adresse am USB, nennt i2csetup den Aufruf mit der ID.
 - Nachfolger des i2crunner (22.12.2026). Schickt nur den Inhalt der XML-Datei an den Pico, auch
   `<datapointlist>` geht unverändert mit. Datenpunkte fragt es nicht ab, das macht mqdisplay.
 - Adresse dezimal oder mit `0x`, `-b` Nummer des I2C-Busses (Standard 1). Ohne Datei zeigt es nur die
   Version der Firmware. Nötig ist 1.2 oder eine neuere 1.x.
-- mqdisplay darf dabei weiterlaufen. Beide sperren den Bus (`flock` auf `/dev/i2c-1`), i2csetup hält die
+- mqdisplay darf dabei weiterlaufen. Beide sperren den Bus (`flock` auf `/dev/i2c-1`) oder den USB-Port, i2csetup hält die
   Sperre während des ganzen Ladens und wartet höchstens 15 s auf sie. mqdisplay meldet währenddessen
   eventuell „I2C-Bus ist belegt, warte“.
 - Meldungen des Pico (z. B. `XML invalid value`) stehen auf stderr. Sie ändern den Rückgabewert nicht: 0 heißt,
@@ -239,7 +271,7 @@ i2csetup [-b bus] <adresse> [xml-datei]        z. B. ./i2csetup 0x77 ~/i2c/label
 
 ```
 picoload -i <ordner> <display>        z. B. ./picoload -i ~/picobilder/ObenLinks ObenLinks
-picoload -s                           Picos im BOOTSEL-Modus anzeigen
+picoload -s                           Picos am USB suchen, Zeilen für mqdisplay.cfg ausgeben
 picoload -i <ordner>                  Bilder nur prüfen
 ```
 - Seit 24.12.2026, Schritt 1 des Umbaus auf USB. Beide Cores kennen die Bilder danach unter ihrem Dateinamen, im XML
@@ -248,8 +280,17 @@ picoload -i <ordner>                  Bilder nur prüfen
   nicht mehr im Pico. Ein Bild mit dem Namen eines eingebauten Bildes ersetzt es.
 - Der Pico muss per USB am Raspi hängen und im BOOTSEL-Modus sein: BOOTSEL halten und dabei RESET drücken oder das Kabel
   einstecken. Während des Ladens steht die Anzeige. Danach startet der Pico neu und braucht sein Layout (`i2csetup`).
-- `<display>` ist der `DeviceName` aus `mqdisplay.cfg`. Der Pico wird über die I2C-Adresse erkannt, die sich aus seiner
-  ID ergibt. Passen zwei Picos, statt des Namens die ID angeben (16 Hexziffern, zeigt `-s`).
+- `<display>` ist der `DeviceName` aus `mqdisplay.cfg`. Der Pico wird über `DeviceSerial` erkannt, sonst über die
+  I2C-Adresse, die sich aus seiner ID ergibt. Passen zwei Picos, statt des Namens die ID angeben (16 Hexziffern,
+  zeigt `-s`).
+- **`picoload -s`** liest die cfg (`-c`, wird nie geändert) und gibt einen Block aus, der ohne Änderung alle Zeilen
+  ersetzt, die in `[I2C]` mit `Device` beginnen (`devblock.h`):
+  - Ein Pico am USB bekommt `DeviceSerial`, Name und `DeviceID` bleiben. Displays, die nicht am USB sind, bleiben
+    wie sie sind.
+  - Ein unbekannter Pico bekommt die nächste freie `DeviceID` und den Namen `Pico_` mit den letzten 4 Hexziffern.
+  - Haben zwei Picos dieselbe Adresse, wird nicht geraten: Beide bekommen neue Namen, die alte Zeile bleibt als
+    Kommentar stehen.
+  - Picos im BOOTSEL-Modus stehen als Kommentar darunter. Es wird keiner umgeschaltet, Fehler stehen auf stderr.
 - Platz: 764 KB, das sind 6 Vollbilder (240x240, RGB565), höchstens 63 Bilder. Jedes Bild belegt ganze 4-KB-Blöcke.
 - Namen: 1 bis 15 Zeichen aus `A-Z a-z 0-9 _ - .`, das erste ein Buchstabe oder `_`.
 - Bricht das Laden ab, startet der Pico mit den eingebauten Bildern. Dann einfach noch einmal laden.
@@ -363,9 +404,12 @@ src/common/   meter.c/h   (HTTP-Abruf + JSON-Flattener, nur POSIX-Sockets)
               mqtt.c/h    (libmosquitto-Hülle: publish, subscribe, Reconnect)
               valfmt.c/h  (FormatStr prüfen und anwenden)
               pimg_format.c/h (Bildbereich im Flash, auch für Core1)
-src/i2c/      pico_i2c.c/h (I2C-Protokoll zum Pico), pico_notify.c/h (Meldung i2csetup an mqdisplay)
+              pico_frame.c/h (Rahmen für USB, auch für Core0), pico_id.c/h (ID eines Pico, I2C-Adresse daraus)
+              devcfg.c/h  (Gerätezeilen aus [I2C] für i2csetup und picoload)
+src/i2c/      pico_i2c.c/h (Protokoll zum Pico, I2C), pico_usb.c/h (dasselbe über USB),
+              pico_notify.c/h (Meldung i2csetup an mqdisplay)
 src/i2csetup/ main.c, xmlsend.c/h (XML-Text senden)
-src/picoload/ main.c, imgarea.c/h (Bildbereich bauen), picotool.c/h (Aufruf von picotool), devcfg.c/h ([I2C] lesen)
+src/picoload/ main.c, imgarea.c/h (Bildbereich bauen), picotool.c/h (Aufruf von picotool), devblock.c/h (picoload -s)
 src/frpoll/   main.c, cmdline.c/h, frpoll_cfg.c/h
 src/mqdisplay/ main.c, cmdline.c/h, mqd_cfg.c/h, selection.c/h, display.c/h,
               convert.c/h (Umrechnung), instance.c/h (Sperre gegen doppelten Start),
@@ -374,7 +418,9 @@ src/mqdisplay/ main.c, cmdline.c/h, mqd_cfg.c/h, selection.c/h, display.c/h,
 test/         test_display.c (I2C-Ausgabe mit simulierten Picos), test_convert.c (Umrechnung),
               test_watch.c (Meldung ohne neue Werte), test_setup.c (i2csetup),
               test_cfg.c (Gerätezeilen in [I2C]), test_sysname.c (Systemnamen),
-              test_picoload.c (Bildbereich, picoload mit nachgebautem picotool, Memory-Maps)
+              test_picoload.c (Bildbereich, picoload mit nachgebautem picotool, Memory-Maps),
+              test_frame.c (Rahmen), test_usb.c (nachgebaute Picos am USB, mqdisplay und i2csetup),
+              test_block.c (Ausgabe von picoload -s in eine cfg einsetzen und lesen)
 tools/        LVGLImage.py (PNG in LVGL-Bilddatei umwandeln, aus LVGL 9.4.0)
 ```
 Konventionen: Doxygen-Kommentare (deutsch), Funktionsköpfe zwischen `/` + 79 `*` und

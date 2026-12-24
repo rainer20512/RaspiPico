@@ -19,6 +19,9 @@
 #define DP_REC_LEN      22      /**< sizeof(I2C_DP_Transfer_T) auf dem Pico */
 #define KERNEL_TIMEOUT  50      /**< Timeout des I2C-Treibers in 10 ms      */
 #define POLL_MS         10      /**< Abstand der Statusabfragen             */
+#define POLL_USB_MS     20      /**< dasselbe ueber USB: dauerndes Abfragen macht
+                                     das Laden eines Layouts dort dreimal so
+                                     langsam                                */
 #define RETRY_MS        50      /**< Pause vor einer Wiederholung           */
 #define TRIES           4       /**< so oft wird eine Uebertragung versucht */
 #define DATA_PAUSE_MS   1       /**< Pause zwischen Kopf und Daten: ohne sie kam
@@ -76,7 +79,7 @@ static int linux_read(void *ctx, int addr, uint8_t *data, size_t len)
 }
 
 /** Uebertragung ueber den I2C-Treiber von Linux. */
-static const PicoIo linux_io = { linux_write, linux_read };
+static const PicoIo linux_io = { .write = linux_write, .read = linux_read };
 
 /*******************************************************************************
  * @brief   Schickt ein Paket an den Pico.
@@ -98,7 +101,7 @@ static int send_packet(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *paylo
 }
 
 /*******************************************************************************
- * @brief   Wie send_packet(), bei einem Fehler bis zu TRIES Mal.
+ * @brief   Wie send_packet(), bei einem Fehler auf dem I2C-Bus bis zu TRIES Mal.
  * @param   bus      Bus
  * @param   addr     7-Bit-Adresse
  * @param   cmd      Kommando
@@ -109,7 +112,7 @@ static int send_packet(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *paylo
 static int send_retry(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *payload, size_t len)
 {
     int rc = send_packet(bus, addr, cmd, payload, len);
-    for (int i = 1; rc != PICO_OK && i < TRIES; i++) {
+    for (int i = 1; rc != PICO_OK && i < TRIES && !bus->io->checked; i++) {
         sleep_ms(RETRY_MS);
         rc = send_packet(bus, addr, cmd, payload, len);
     }
@@ -135,15 +138,16 @@ static int query(PicoBus *bus, int addr, uint8_t cmd, const uint8_t *payload, si
     if (bus->io->read(bus->ctx, addr, head, sizeof head) != 0) return PICO_ERR_IO;
     if (!(head[1] & PICO_FLAG_HASDATA) || head[0] == 0 || head[0] > SLAVE_MAX)
         return PICO_ERR_PROTO;
-    sleep_ms(DATA_PAUSE_MS);
+    if (!bus->io->checked) sleep_ms(DATA_PAUSE_MS);
     if (bus->io->read(bus->ctx, addr, answer, head[0]) != 0) return PICO_ERR_IO;
     return head[0];
 }
 
 /*******************************************************************************
  * @brief   Wie query(), prueft die Laenge und fragt so lange, bis zwei
- *          Antworten hintereinander gleich sind. Das Protokoll hat keine
- *          Pruefsumme, eine verfaelschte Antwort faellt nur so auf.
+ *          Antworten hintereinander gleich sind. Auf dem I2C-Bus gibt es keine
+ *          Pruefsumme, eine verfaelschte Antwort faellt nur so auf. Mit
+ *          Pruefsumme genuegt eine Abfrage.
  * @param   bus      Bus
  * @param   addr     7-Bit-Adresse
  * @param   cmd      Kommando ohne Nutzdaten
@@ -155,6 +159,10 @@ static int query_fixed(PicoBus *bus, int addr, uint8_t cmd, uint8_t *answer, int
 {
     uint8_t last[SLAVE_MAX];
     int rc = PICO_ERR_IO, have_last = 0, errors = 0;
+    if (bus->io->checked) {
+        rc = query(bus, addr, cmd, NULL, 0, answer);
+        return rc == expect ? PICO_OK : rc < 0 ? rc : PICO_ERR_PROTO;
+    }
     for (int i = 0; i < 2 * TRIES && errors < TRIES; i++) {
         rc = query(bus, addr, cmd, NULL, 0, answer);
         if (rc != expect) {
@@ -202,6 +210,7 @@ int pico_open(PicoBus *bus, int n)
 *******************************************************************************/
 void pico_close(PicoBus *bus)
 {
+    if (bus->io && bus->io->close) { bus->io->close(bus->ctx); return; }
     if (bus->fd >= 0) close(bus->fd);
     bus->fd = -1;
 }
@@ -212,6 +221,7 @@ void pico_close(PicoBus *bus)
 *******************************************************************************/
 int pico_lock(PicoBus *bus)
 {
+    if (bus->io && bus->io->lock) return bus->io->lock(bus->ctx);
     return bus->fd < 0 ? 0 : flock(bus->fd, LOCK_EX | LOCK_NB);
 }
 
@@ -221,7 +231,8 @@ int pico_lock(PicoBus *bus)
 *******************************************************************************/
 void pico_unlock(PicoBus *bus)
 {
-    if (bus->fd >= 0) flock(bus->fd, LOCK_UN);
+    if (bus->io && bus->io->unlock) bus->io->unlock(bus->ctx);
+    else if (bus->fd >= 0) flock(bus->fd, LOCK_UN);
 }
 
 /*******************************************************************************
@@ -243,7 +254,7 @@ static int poll_status(PicoBus *bus, int addr, uint8_t *flags, PicoTextCb cb, vo
     *flags = head[1];
     if ((head[1] & PICO_FLAG_HASDATA) && head[0]) {
         char text[SLAVE_MAX + 1];
-        sleep_ms(DATA_PAUSE_MS);
+        if (!bus->io->checked) sleep_ms(DATA_PAUSE_MS);
         if (bus->io->read(bus->ctx, addr, (uint8_t *)text, head[0]) != 0) return PICO_ERR_IO;
         text[head[0]] = '\0';
         if (cb) cb(user, text);
@@ -263,14 +274,14 @@ int pico_wait_idle(PicoBus *bus, int addr, int timeout_ms, PicoTextCb cb, void *
         uint8_t flags = 0;
         int rc = poll_status(bus, addr, &flags, cb, user);
         if (rc != PICO_OK) {
-            if (++errors >= TRIES) return rc;
+            if (bus->io->checked || ++errors >= TRIES) return rc;
             sleep_ms(RETRY_MS);
             continue;
         }
         errors = 0;
         if (flags == 0) return PICO_OK;         /* bereit, keine Meldung mehr */
         if (now_ms() >= end) return (flags & PICO_FLAG_BUSY) ? PICO_ERR_BUSY : PICO_OK;
-        if (flags & PICO_FLAG_BUSY) sleep_ms(POLL_MS);
+        if (flags & PICO_FLAG_BUSY) sleep_ms(bus->io->checked ? POLL_USB_MS : POLL_MS);
     }
 }
 
@@ -358,7 +369,7 @@ int pico_get_dps(PicoBus *bus, int addr, PicoDp *dps, int max)
     for (int i = 0; i < total; i += per_transfer) {
         int n = total - i < per_transfer ? total - i : per_transfer;
         rc = get_block(bus, addr, i, n, dps + i);
-        for (int k = 1; rc != PICO_OK && k < TRIES; k++) {
+        for (int k = 1; rc != PICO_OK && k < TRIES && !bus->io->checked; k++) {
             sleep_ms(RETRY_MS);
             rc = get_block(bus, addr, i, n, dps + i);
         }

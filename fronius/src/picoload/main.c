@@ -5,8 +5,11 @@
  * Beide Cores kennen die Bilder danach unter ihrem Dateinamen, im XML z.B.
  * rawimage="Haus" fuer Haus.bin. Die Firmware wird dafuer nicht neu geflasht.
  *
- * Der Pico muss im BOOTSEL-Modus sein: BOOTSEL-Taste halten, dabei kurz
+ * Der Pico muss dafuer im BOOTSEL-Modus sein: BOOTSEL-Taste halten, dabei kurz
  * RESET druecken oder das USB-Kabel einstecken.
+ *
+ * Mit -s gibt es die Geraetezeilen fuer mqdisplay.cfg aus (siehe devblock.h).
+ * Dabei wird kein Pico umgeschaltet und keine Verbindung geoeffnet.
  *
  * Ablauf:
  *  -# alle Bilder des Ordners lesen und pruefen, der Pico bleibt unberuehrt
@@ -14,9 +17,11 @@
  *  -# Verzeichnis loeschen, Bilddaten schreiben, Verzeichnis schreiben
  *  -# Firmware starten
 *******************************************************************************/
+#include "devblock.h"
 #include "devcfg.h"
 #include "imgarea.h"
 #include "picotool.h"
+#include "pico_usb.h"
 
 #include <errno.h>
 #include <getopt.h>
@@ -43,7 +48,9 @@ static void usage(const char *prog, FILE *out)
         "  <display>    DeviceName aus der cfg-Datei oder die ID des Pico (16 Hexziffern)\n"
         "  -i ordner    alle *.bin des Ordners laden, der Dateiname ist der Bildname.\n"
         "               Bilder, die nicht im Ordner liegen, sind danach nicht mehr im Pico\n"
-        "  -s           Picos im BOOTSEL-Modus anzeigen\n"
+        "  -s           Picos am USB suchen und die Geraetezeilen fuer [I2C] ausgeben. Die\n"
+        "               Ausgabe ersetzt in der cfg-Datei alle Zeilen, die mit Device beginnen.\n"
+        "               Picos im BOOTSEL-Modus stehen als Kommentar darunter\n"
         "  -o datei     Bildbereich nur in eine Datei schreiben\n"
         "  -c cfg       cfg-Datei von mqdisplay (Standard %s)\n"
         "  -p picotool  Programm picotool (Standard: aus dem Suchpfad)\n"
@@ -63,9 +70,10 @@ static void usage(const char *prog, FILE *out)
 static void print_devices(const PicoDevice *dev, int n, const DevCfg *cfg, int ncfg, FILE *out)
 {
     for (int i = 0; i < n; i++) {
-        int addr = pico_id_address(dev[i].id), c = devcfg_by_address(cfg, ncfg, addr);
-        fprintf(out, "%s  I2C 0x%02x  Flash %d KB  %s\n", dev[i].id, addr, dev[i].flash_kb,
-                c >= 0 ? cfg[c].name : "(nicht in der cfg)");
+        int c = devcfg_by_pico(cfg, ncfg, dev[i].id);
+        fprintf(out, "%s%s  I2C 0x%02x  Flash %d KB  %s\n", out == stdout ? "; im BOOTSEL-Modus: " : "",
+                dev[i].id, pico_id_address(dev[i].id), dev[i].flash_kb,
+                c < 0 ? "(nicht in der cfg)" : cfg[c].name[0] ? cfg[c].name : "(ohne Namen)");
     }
 }
 
@@ -89,7 +97,9 @@ static int find_target(const char *target, const PicoDevice *dev, int n, const D
         return -1;
     }
     for (int i = 0; i < n; i++)
-        if (c >= 0 ? pico_id_address(dev[i].id) == cfg[c].address : strcmp(dev[i].id, id) == 0) {
+        if (c < 0             ? strcmp(dev[i].id, id) == 0 :
+            cfg[c].serial[0]  ? strcmp(dev[i].id, cfg[c].serial) == 0 :
+                                pico_id_address(dev[i].id) == cfg[c].address) {
             found = i;
             count++;
         }
@@ -167,13 +177,18 @@ int main(int argc, char **argv)
         ncfg = 0;                       /* mit ID oder -s geht es auch ohne cfg */
     }
 
-    int n = picotool_scan(tool, dev, PICOTOOL_MAX);
-    if (n < 0) return 1;
     if (scan) {
-        if (n == 0) fprintf(stderr, "Kein Pico im BOOTSEL-Modus gefunden\n");
+        char usb[PICO_USB_MAX][PICO_ID_LEN];
+        int nusb = pico_usb_scan(usb, PICO_USB_MAX);
+        devblock_print(stdout, cfg_path, cfg, ncfg, usb, nusb);
+        fflush(stdout);
+        int n = picotool_scan(tool, dev, PICOTOOL_MAX, nusb == 0);
         print_devices(dev, n, cfg, ncfg, stdout);
-        return n > 0 ? 0 : 1;
+        if (nusb == 0 && n <= 0) fprintf(stderr, "Kein Pico am USB gefunden\n");
+        return nusb > 0 || n > 0 ? 0 : 1;
     }
+    int n = picotool_scan(tool, dev, PICOTOOL_MAX, 1);
+    if (n < 0) return 1;
 
     int i = find_target(target, dev, n, cfg, ncfg);
     if (i < 0) return 1;
@@ -190,7 +205,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "Die Bilder sind geladen, aber der Pico startet nicht. Bitte RESET druecken.\n");
         return 1;
     }
-    printf("Bilder sind geladen, der Pico startet neu. Danach das Layout laden:\n"
-           "  ./i2csetup 0x%02x <datei.xml>\n", pico_id_address(dev[i].id));
+    int c = devcfg_by_pico(cfg, ncfg, dev[i].id);
+    printf("Bilder sind geladen, der Pico startet neu. Danach das Layout laden:\n");
+    if (c >= 0 && cfg[c].serial[0]) printf("  ./i2csetup %s <datei.xml>\n", dev[i].id);
+    else                            printf("  ./i2csetup 0x%02x <datei.xml>\n", pico_id_address(dev[i].id));
     return 0;
 }

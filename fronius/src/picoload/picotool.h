@@ -10,8 +10,8 @@
 #define PICOTOOL_H
 
 #include "imgarea.h"
+#include "pico_id.h"
 
-#define PICO_ID_LEN     17      /**< 16 Hexziffern und '\0'                 */
 #define PICOTOOL_MAX    16      /**< so viele Picos werden hoechstens gelesen */
 
 /** Ein Pico im BOOTSEL-Modus. */
@@ -19,23 +19,6 @@ typedef struct {
     char id[PICO_ID_LEN];       /**< ID, 16 grosse Hexziffern               */
     int  flash_kb;              /**< Groesse des Flash, 0 = unbekannt       */
 } PicoDevice;
-
-/*******************************************************************************
- * @brief   Normiert eine ID: 16 Hexziffern, auch mit 0x davor.
- * @param   text  Eingabe
- * @param   id    Ergebnis, grosse Hexziffern
- * @return  0 bei Erfolg, sonst -1
-*******************************************************************************/
-int pico_id_parse(const char *text, char id[PICO_ID_LEN]);
-
-/*******************************************************************************
- * @brief   I2C-Adresse, die sich die Firmware aus der ID berechnet
- *          (Changes 034, Core0 main.c): Summe der 8 Byte in 8 Bit, also mit
- *          Ueberlauf bei 256, davon modulo 0x70, plus 8.
- * @param   id  gueltige ID
- * @return  Adresse 0x08 bis 0x77
-*******************************************************************************/
-int pico_id_address(const char *id);
 
 /*******************************************************************************
  * @brief   Liest die Ausgabe von "picotool info -d".
@@ -51,9 +34,11 @@ int picotool_parse_info(const char *text, PicoDevice *dev, int max);
  * @param   tool  Programm, z.B. "picotool"
  * @param   dev   Ergebnis
  * @param   max   Groesse von dev
+ * @param   show  1: Ausgabe von picotool zeigen, wenn es keinen findet, dort
+ *                steht z.B., dass Rechte fehlen
  * @return  Anzahl, -1 wenn picotool nicht gestartet werden kann (gemeldet)
 *******************************************************************************/
-int picotool_scan(const char *tool, PicoDevice *dev, int max);
+int picotool_scan(const char *tool, PicoDevice *dev, int max, int show);
 
 /*******************************************************************************
  * @brief   Schreibt den Bildbereich. Zuerst wird das Verzeichnis geloescht und

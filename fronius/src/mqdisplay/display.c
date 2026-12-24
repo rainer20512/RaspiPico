@@ -6,6 +6,8 @@
 #include "convert.h"
 #include "valfmt.h"
 
+#include <errno.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -14,6 +16,7 @@
 #define DISP_BACKOFF_MIN  5     /**< erste Pause nach einem Fehler in s            */
 #define DISP_BACKOFF_MAX  60    /**< laengste Pause nach einem Fehler in s         */
 #define DISP_LAYOUT_WAIT  5     /**< Abstand der Nachfragen ohne Layout in s       */
+#define DISP_TICK_MS      100   /**< so oft sehen die Threads nach                 */
 
 /*******************************************************************************
  * @brief   Aktuelle Zeit in Millisekunden (CLOCK_MONOTONIC).
@@ -24,6 +27,38 @@ static long long now_ms(void)
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
     return t.tv_sec * 1000LL + t.tv_nsec / 1000000LL;
+}
+
+/*******************************************************************************
+ * @brief   Sperrt die Werte und die Displays gegen andere Threads.
+ * @see     display.h
+*******************************************************************************/
+void displays_lock(const Displays *d)
+{
+    pthread_mutex_lock((pthread_mutex_t *)&d->mutex);
+}
+
+/*******************************************************************************
+ * @brief   Hebt displays_lock() auf.
+ * @see     display.h
+*******************************************************************************/
+void displays_unlock(const Displays *d)
+{
+    pthread_mutex_unlock((pthread_mutex_t *)&d->mutex);
+}
+
+/*******************************************************************************
+ * @brief   Beschreibt fuer Meldungen, wo ein Display angeschlossen ist.
+ * @param   cfg  Display
+ * @param   out  Puffer
+ * @param   size Groesse
+ * @return  out
+*******************************************************************************/
+static const char *place(const DisplayCfg *cfg, char *out, size_t size)
+{
+    if (cfg->serial[0]) snprintf(out, size, "USB %s", cfg->serial);
+    else                snprintf(out, size, "0x%02x", cfg->address);
+    return out;
 }
 
 /*******************************************************************************
@@ -47,9 +82,10 @@ static void on_pico_text(void *user, const char *text)
 *******************************************************************************/
 static void set_state(Display *dp, DisplayState state, const char *text)
 {
+    char where[32];
     if (dp->state == state) return;
     dp->state = state;
-    fprintf(stderr, "Display %s (0x%02x): %s\n", dp->cfg->name, dp->cfg->address, text);
+    fprintf(stderr, "Display %s (%s): %s\n", dp->cfg->name, place(dp->cfg, where, sizeof where), text);
 }
 
 /*******************************************************************************
@@ -126,8 +162,10 @@ const char *display_number(int type, const char *format, const char *raw, int32_
 static void report_datapoints(const Displays *d, const Display *dp)
 {
     const char *format, *raw;
-    fprintf(stderr, "Display %s (0x%02x): %d Datenpunkt(e):", dp->cfg->name,
-            dp->cfg->address, dp->count);
+    char where[32];
+    flockfile(stderr);                  /* Zeilen nicht mit anderen Threads mischen */
+    fprintf(stderr, "Display %s (%s): %d Datenpunkt(e):", dp->cfg->name,
+            place(dp->cfg, where, sizeof where), dp->count);
     for (int i = 0; i < dp->count; i++) fprintf(stderr, " %s", dp->dps[i].name);
     fprintf(stderr, "\n");
     for (int i = 0; i < dp->count; i++) {
@@ -135,6 +173,7 @@ static void report_datapoints(const Displays *d, const Display *dp)
         if (!d->lookup(d->user, p->name, &format, &raw))
             fprintf(stderr, "  %s: kein Wert mit diesem DisplayName\n", p->name);
     }
+    funlockfile(stderr);
 }
 
 /*******************************************************************************
@@ -166,17 +205,19 @@ static const char *make_value(int type, const char *format, const char *raw, Sen
 /*******************************************************************************
  * @brief   Liest die Datenpunkte neu. Hat sich die Liste geaendert, gelten
  *          alle Werte als noch nicht gesendet.
- * @param   d   Displays
- * @param   dp  Display
+ * @param   d    Displays
+ * @param   dp   Display
+ * @param   bus  Verbindung
  * @return  Anzahl Datenpunkte oder PICO_ERR_...
 *******************************************************************************/
-static int read_datapoints(Displays *d, Display *dp)
+static int read_datapoints(Displays *d, Display *dp, PicoBus *bus)
 {
     PicoDp dps[PICO_MAX_DPS];
     memset(dps, 0, sizeof dps);
-    int n = pico_get_dps(&d->bus, dp->cfg->address, dps, PICO_MAX_DPS);
+    int n = pico_get_dps(bus, dp->cfg->address, dps, PICO_MAX_DPS);
     if (n < 0) return n;
 
+    displays_lock(d);
     int same = n == dp->count;
     for (int i = 0; same && i < n; i++)
         same = dps[i].id == dp->dps[i].id && dps[i].type == dp->dps[i].type &&
@@ -192,6 +233,7 @@ static int read_datapoints(Displays *d, Display *dp)
             report_datapoints(d, dp);
         }
     }
+    displays_unlock(d);
     return n;
 }
 
@@ -200,29 +242,34 @@ static int read_datapoints(Displays *d, Display *dp)
  *          Datenpunkt passt, wird einmal gemeldet und nicht gesendet.
  * @param   d     Displays
  * @param   dp    Display
+ * @param   bus   Verbindung
  * @param   full  1 = alle Werte
  * @return  PICO_OK oder PICO_ERR_...
 *******************************************************************************/
-static int send_values(Displays *d, Display *dp, int full)
+static int send_values(Displays *d, Display *dp, PicoBus *bus, int full)
 {
     int addr = dp->cfg->address;
+    char where[32];
     for (int i = 0; i < dp->count; i++) {
         const PicoDp *p = &dp->dps[i];
         SentValue v, *old = &dp->sent[i];
         const char *format, *raw;
-        if (!d->lookup(d->user, p->name, &format, &raw)) continue;
-        const char *err = make_value(p->type, format, raw, &v);
+        displays_lock(d);
+        int have = d->lookup(d->user, p->name, &format, &raw);
+        const char *err = have ? make_value(p->type, format, raw, &v) : NULL;
         if (err && err != dp->error[i])
-            fprintf(stderr, "Display %s (0x%02x): %s wird nicht gesendet: %s (Wert %s)\n",
-                    dp->cfg->name, addr, p->name, err, raw);
+            fprintf(stderr, "Display %s (%s): %s wird nicht gesendet: %s (Wert %s)\n",
+                    dp->cfg->name, place(dp->cfg, where, sizeof where), p->name, err, raw);
+        displays_unlock(d);
+        if (!have) continue;
         dp->error[i] = err;
         if (err) continue;
         if (!full && old->valid && old->number == v.number && strcmp(old->text, v.text) == 0)
             continue;
-        int rc = p->type == PICO_T_STRING ? pico_set_text(&d->bus, addr, p->id, v.text)
-                                          : pico_set_int(&d->bus, addr, p->id, v.number);
+        int rc = p->type == PICO_T_STRING ? pico_set_text(bus, addr, p->id, v.text)
+                                          : pico_set_int(bus, addr, p->id, v.number);
         /* wartet, bis der Wert uebernommen ist, und holt Fehlermeldungen ab */
-        if (rc == PICO_OK) rc = pico_wait_idle(&d->bus, addr, DISP_IDLE_MS, on_pico_text, dp);
+        if (rc == PICO_OK) rc = pico_wait_idle(bus, addr, DISP_IDLE_MS, on_pico_text, dp);
         if (rc != PICO_OK) return rc;
         *old = v;
     }
@@ -230,25 +277,50 @@ static int send_values(Displays *d, Display *dp, int full)
 }
 
 /*******************************************************************************
- * @brief   Bedient ein Display. Der Bus ist gesperrt.
- * @param   d   Displays
- * @param   dp  Display
+ * @brief   Spricht mit einem Display: Version und Datenpunkte lesen, Werte
+ *          senden.
+ * @param   d        Displays
+ * @param   dp       Display
+ * @param   bus      Verbindung, gesperrt
+ * @param   version  Ergebnis: Version, 0 wenn sie schon geprueft ist
+ * @return  Anzahl Datenpunkte oder PICO_ERR_...
 *******************************************************************************/
-static void service_display(Displays *d, Display *dp)
+static int talk(Displays *d, Display *dp, PicoBus *bus, int *version)
 {
-    int addr = dp->cfg->address;
-    int full = dp->state != DISP_READY;
+    int addr = dp->cfg->address, full = dp->state != DISP_READY;
+    *version = 0;
 
-    int rc = pico_wait_idle(&d->bus, addr, DISP_IDLE_MS, on_pico_text, dp);
-    if (rc != PICO_OK) { handle_error(dp, rc); return; }
+    int rc = pico_wait_idle(bus, addr, DISP_IDLE_MS, on_pico_text, dp);
+    if (rc == PICO_OK && full) rc = pico_get_version(bus, addr, version);
+    if (rc != PICO_OK) return rc;
+    int n = read_datapoints(d, dp, bus);
+    if (n <= 0 || (full && !pico_version_ok(*version))) return n;
+    rc = send_values(d, dp, bus, full);
+    return rc == PICO_OK ? n : rc;
+}
 
-    int version = 0;
-    if (dp->state != DISP_READY) {
-        rc = pico_get_version(&d->bus, addr, &version);
-        if (rc != PICO_OK) { handle_error(dp, rc); return; }
+/*******************************************************************************
+ * @brief   Bedient ein Display und merkt sich das Ergebnis.
+ * @param   d    Displays
+ * @param   dp   Display
+ * @param   bus  Verbindung, gesperrt
+*******************************************************************************/
+static void service_display(Displays *d, Display *dp, PicoBus *bus)
+{
+    int version;
+    displays_lock(d);
+    if (dp->reload) {                   /* wie beim Programmstart */
+        dp->reload = 0;
+        dp->state = DISP_NEW;
+        dp->count = 0;
     }
-    int n = read_datapoints(d, dp);
-    if (n < 0) { handle_error(dp, n); return; }
+    dp->pending = 0;                    /* was jetzt noch kommt, gilt beim naechsten Mal */
+    displays_unlock(d);
+
+    int n = talk(d, dp, bus, &version);
+
+    displays_lock(d);
+    if (n < 0) { handle_error(dp, n); goto out; }
 
     if (dp->state != DISP_READY && !pico_version_ok(version)) {
         char text[128];
@@ -257,21 +329,118 @@ static void service_display(Displays *d, Display *dp)
                  PICO_VER_MAJOR(PICO_MIN_VERSION), PICO_VER_MINOR(PICO_MIN_VERSION));
         set_state(dp, DISP_OLD_FIRMWARE, text);
         back_off(dp);
-        return;
+        goto out;
     }
     if (n == 0) {
         set_state(dp, DISP_NO_LAYOUT, "keine Datenpunkte, Layout fehlt (XML-Datei laden)");
         dp->backoff = DISP_BACKOFF_MIN;
         dp->next_try = now_ms() + DISP_LAYOUT_WAIT * 1000LL;
-        return;
+        goto out;
     }
-    rc = send_values(d, dp, full);
-    if (rc != PICO_OK) { handle_error(dp, rc); return; }
-
     set_state(dp, DISP_READY, "bereit, Werte gesendet");
     dp->backoff = DISP_BACKOFF_MIN;
-    dp->pending = 0;
     dp->last_check = now_ms();
+out:
+    displays_unlock(d);
+    /* Nur ein beschaeftigter Pico ist noch richtig verbunden. Das Schliessen kann
+       auf den Treiber warten, deshalb nicht unter displays_lock(). */
+    if (n < 0 && n != PICO_ERR_BUSY && dp->cfg->serial[0]) pico_usb_drop(&dp->usb);
+}
+
+/*******************************************************************************
+ * @brief   Oeffnet die USB-Verbindung eines Displays, wenn sie nicht offen ist.
+ * @param   d   Displays
+ * @param   dp  Display
+ * @return  1 wenn sie offen ist, 0 wenn ein anderes Programm sie benutzt,
+ *          -1 bei einem Fehler (gemeldet)
+*******************************************************************************/
+static int connect_usb(Displays *d, Display *dp)
+{
+    char text[64 + (PICO_ID_LEN + 1) * PICO_USB_MAX], found[sizeof text - 64];
+    if (dp->usb.bus.fd >= 0) return 1;
+    int rc = pico_usb_open(&dp->usb, dp->cfg->serial);
+    if (rc == PICO_USB_OK) return 1;
+    if (rc == PICO_USB_LOCKED) return 0;
+
+    int err = errno;
+    if (rc == PICO_USB_MISSING) {
+        pico_usb_found_text(found, sizeof found);
+        snprintf(text, sizeof text, "ist nicht am USB, versuche es weiter (%s)", found);
+    } else {
+        snprintf(text, sizeof text, "%s, versuche es weiter", strerror(err));
+    }
+    displays_lock(d);
+    dp->reload = 0;                     /* es wird ohnehin alles neu gesendet */
+    set_state(dp, rc == PICO_USB_MISSING ? DISP_MISSING : DISP_OFFLINE, text);
+    dp->count = 0;
+    back_off(dp);
+    displays_unlock(d);
+    return -1;
+}
+
+/*******************************************************************************
+ * @brief   Sagt, ob ein Display angesprochen werden muss.
+ * @param   d   Displays
+ * @param   dp  Display
+ * @return  1 wenn ja, sonst 0
+*******************************************************************************/
+static int is_due(Displays *d, const Display *dp)
+{
+    displays_lock(d);
+    long long now = now_ms();
+    int due = dp->reload ||
+              (dp->state == DISP_READY ? dp->pending || now - dp->last_check >= DISP_CHECK_S * 1000LL
+                                       : now >= dp->next_try);
+    displays_unlock(d);
+    return due;
+}
+
+/*******************************************************************************
+ * @brief   Bedient ein Display am USB, wenn es faellig ist.
+ * @param   d   Displays
+ * @param   dp  Display
+*******************************************************************************/
+static void service_usb(Displays *d, Display *dp)
+{
+    if (!is_due(d, dp)) return;
+    int rc = connect_usb(d, dp);
+    if (rc < 0) return;
+    if (rc == 0 || pico_lock(&dp->usb.bus) != 0) {      /* spaeter noch einmal */
+        if (!dp->lock_reported)
+            fprintf(stderr, "Display %s (USB %s): Verbindung ist belegt, warte\n",
+                    dp->cfg->name, dp->cfg->serial);
+        dp->lock_reported = 1;
+        return;
+    }
+    dp->lock_reported = 0;
+    service_display(d, dp, &dp->usb.bus);
+    pico_unlock(&dp->usb.bus);
+}
+
+/*******************************************************************************
+ * @brief   Bedient alle faelligen Displays am I2C-Bus.
+ * @param   d  Displays
+*******************************************************************************/
+static void service_i2c(Displays *d)
+{
+    for (int i = 0; i < d->count; i++) {
+        Display *dp = &d->items[i];
+        if (dp->cfg->serial[0] || !is_due(d, dp)) continue;
+
+        displays_lock(d);
+        int stop = d->stop;
+        displays_unlock(d);
+        if (stop) return;
+
+        if (pico_lock(&d->bus) != 0) {          /* spaeter noch einmal */
+            if (!d->bus_reported) fprintf(stderr, "I2C-Bus ist belegt, warte\n");
+            d->bus_reported = 1;
+            return;
+        }
+        d->bus_reported = 0;
+        service_display(d, dp, &d->bus);
+        pico_unlock(&d->bus);
+    }
 }
 
 /*******************************************************************************
@@ -289,7 +458,19 @@ void displays_init(Displays *d, const DisplayCfg *cfg, int count, DisplayLookup 
     for (int i = 0; i < count; i++) {
         d->items[i].cfg = &cfg[i];
         d->items[i].backoff = DISP_BACKOFF_MIN;
+        d->items[i].usb.bus.fd = -1;
     }
+
+    pthread_mutexattr_t ma;
+    pthread_mutexattr_init(&ma);
+    pthread_mutexattr_settype(&ma, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(&d->mutex, &ma);
+    pthread_mutexattr_destroy(&ma);
+    pthread_condattr_t ca;
+    pthread_condattr_init(&ca);
+    pthread_condattr_setclock(&ca, CLOCK_MONOTONIC);
+    pthread_cond_init(&d->wake, &ca);
+    pthread_condattr_destroy(&ca);
 }
 
 /*******************************************************************************
@@ -298,7 +479,10 @@ void displays_init(Displays *d, const DisplayCfg *cfg, int count, DisplayLookup 
 *******************************************************************************/
 void displays_notify(Displays *d)
 {
+    displays_lock(d);
     for (int i = 0; i < d->count; i++) d->items[i].pending = 1;
+    pthread_cond_broadcast(&d->wake);
+    displays_unlock(d);
 }
 
 /*******************************************************************************
@@ -307,9 +491,28 @@ void displays_notify(Displays *d)
 *******************************************************************************/
 void displays_notify_name(Displays *d, const char *name)
 {
+    displays_lock(d);
     for (int i = 0; i < d->count; i++)
         for (int k = 0; k < d->items[i].count; k++)
             if (strcmp(d->items[i].dps[k].name, name) == 0) d->items[i].pending = 1;
+    pthread_cond_broadcast(&d->wake);
+    displays_unlock(d);
+}
+
+/*******************************************************************************
+ * @brief   Merkt vor, dass das Layout eines Displays neu geladen wurde. Erst
+ *          der Thread des Displays wertet das aus, er kann gerade senden.
+ * @param   d   Displays
+ * @param   dp  Display
+*******************************************************************************/
+static void mark_reload(Displays *d, Display *dp)
+{
+    displays_lock(d);
+    dp->reload = 1;
+    dp->next_try = 0;
+    dp->backoff = DISP_BACKOFF_MIN;
+    pthread_cond_broadcast(&d->wake);
+    displays_unlock(d);
 }
 
 /*******************************************************************************
@@ -318,13 +521,20 @@ void displays_notify_name(Displays *d, const char *name)
 *******************************************************************************/
 void displays_reload(Displays *d, int addr)
 {
+    for (int i = 0; i < d->count; i++)
+        if (d->items[i].cfg->address == addr) mark_reload(d, &d->items[i]);
+}
+
+/*******************************************************************************
+ * @brief   Behandelt ein ueber USB geladenes Display wie beim Programmstart.
+ * @see     display.h
+*******************************************************************************/
+void displays_reload_usb(Displays *d, const char *id)
+{
     for (int i = 0; i < d->count; i++) {
-        Display *dp = &d->items[i];
-        if (dp->cfg->address != addr) continue;
-        dp->state = DISP_NEW;
-        dp->count = 0;                  /* Liste und Werte neu */
-        dp->next_try = 0;
-        dp->backoff = DISP_BACKOFF_MIN;
+        const DisplayCfg *cfg = d->items[i].cfg;
+        if (cfg->serial[0] ? strcmp(cfg->serial, id) == 0 : cfg->address == pico_id_address(id))
+            mark_reload(d, &d->items[i]);
     }
 }
 
@@ -334,23 +544,127 @@ void displays_reload(Displays *d, int addr)
 *******************************************************************************/
 void displays_service(Displays *d)
 {
-    for (int i = 0; i < d->count; i++) {
-        Display *dp = &d->items[i];
-        long long now = now_ms();
-        int due = dp->state == DISP_READY
-                      ? dp->pending || now - dp->last_check >= DISP_CHECK_S * 1000LL
-                      : now >= dp->next_try;
-        if (!due) continue;
+    service_i2c(d);
+    for (int i = 0; i < d->count; i++)
+        if (d->items[i].cfg->serial[0]) service_usb(d, &d->items[i]);
+}
 
-        if (pico_lock(&d->bus) != 0) {          /* spaeter noch einmal */
-            if (!d->bus_reported) fprintf(stderr, "I2C-Bus ist belegt, warte\n");
-            d->bus_reported = 1;
-            return;
+/*******************************************************************************
+ * @brief   Wartet auf d->wake. Die Sperre muss gehalten werden, einfach.
+ * @param   d   Displays
+ * @param   ms  laengste Wartezeit
+*******************************************************************************/
+static void wait_wake(Displays *d, int ms)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    t.tv_nsec += (ms % 1000) * 1000000L;
+    t.tv_sec += ms / 1000 + t.tv_nsec / 1000000000L;
+    t.tv_nsec %= 1000000000L;
+    pthread_cond_timedwait(&d->wake, &d->mutex, &t);
+}
+
+/*******************************************************************************
+ * @brief   Thread fuer eine Verbindung.
+ * @param   arg  DisplayWorker
+ * @return  NULL
+*******************************************************************************/
+static void *worker_main(void *arg)
+{
+    const DisplayWorker *w = arg;
+    Displays *d = w->d;
+    int first = 1;
+
+    displays_lock(d);
+    while (!d->stop) {
+        displays_unlock(d);
+        if (w->usb < 0) service_i2c(d);
+        else            service_usb(d, &d->items[w->usb]);
+        displays_lock(d);
+        if (first) {
+            first = 0;
+            d->passes++;
+            pthread_cond_broadcast(&d->wake);
         }
-        d->bus_reported = 0;
-        service_display(d, dp);
-        pico_unlock(&d->bus);
+        if (!d->stop) wait_wake(d, DISP_TICK_MS);
     }
+    displays_unlock(d);
+    return NULL;
+}
+
+/*******************************************************************************
+ * @brief   Startet einen Thread.
+ * @param   d    Displays
+ * @param   usb  Index des Displays, -1 = I2C-Bus
+ * @return  0 bei Erfolg, -1 bei Fehler (gemeldet)
+*******************************************************************************/
+static int start_worker(Displays *d, int usb)
+{
+    DisplayWorker *w = &d->worker[d->workers];
+    w->d = d;
+    w->usb = usb;
+    int rc = pthread_create(&w->thread, NULL, worker_main, w);
+    if (rc != 0) {
+        fprintf(stderr, "Thread fuer ein Display: %s\n", strerror(rc));
+        return -1;
+    }
+    displays_lock(d);
+    d->workers++;
+    displays_unlock(d);
+    return 0;
+}
+
+/*******************************************************************************
+ * @brief   Startet die Threads.
+ * @see     display.h
+*******************************************************************************/
+int displays_start(Displays *d)
+{
+    sigset_t all, old;
+    int rc = 0, i2c = 0;
+    d->stop = d->workers = d->passes = 0;
+    sigfillset(&all);                   /* Signale bekommt der Hauptthread */
+    pthread_sigmask(SIG_SETMASK, &all, &old);
+    for (int i = 0; i < d->count; i++) i2c |= !d->items[i].cfg->serial[0];
+    if (i2c) rc = start_worker(d, -1);
+    for (int i = 0; rc == 0 && i < d->count; i++)
+        if (d->items[i].cfg->serial[0]) rc = start_worker(d, i);
+    pthread_sigmask(SIG_SETMASK, &old, NULL);
+    if (rc != 0) displays_stop(d);
+    return rc;
+}
+
+/*******************************************************************************
+ * @brief   Wartet, bis jedes Display einmal bedient ist.
+ * @see     display.h
+*******************************************************************************/
+int displays_wait_first(Displays *d, int ms)
+{
+    long long end = now_ms() + ms;
+    displays_lock(d);
+    while (d->passes < d->workers && now_ms() < end)
+        wait_wake(d, (int)(end - now_ms()) + 1);
+    int done = d->passes >= d->workers;
+    displays_unlock(d);
+    return done;
+}
+
+/*******************************************************************************
+ * @brief   Beendet die Threads und schliesst alle Verbindungen.
+ * @see     display.h
+*******************************************************************************/
+void displays_stop(Displays *d)
+{
+    displays_lock(d);
+    d->stop = 1;
+    pthread_cond_broadcast(&d->wake);
+    displays_unlock(d);
+    for (int i = 0; i < d->workers; i++) pthread_join(d->worker[i].thread, NULL);
+    d->workers = 0;
+    d->stop = 0;
+    for (int i = 0; i < d->count; i++)
+        if (d->items[i].usb.bus.fd >= 0) pico_close(&d->items[i].usb.bus);
+    pico_close(&d->bus);
 }
 
 /*******************************************************************************
@@ -359,10 +673,13 @@ void displays_service(Displays *d)
 *******************************************************************************/
 int displays_has(const Displays *d, const char *name)
 {
-    for (int i = 0; i < d->count; i++)
-        for (int k = 0; k < d->items[i].known_count; k++)
-            if (strcmp(d->items[i].known[k].name, name) == 0) return 1;
-    return 0;
+    int found = 0;
+    displays_lock(d);
+    for (int i = 0; !found && i < d->count; i++)
+        for (int k = 0; !found && k < d->items[i].known_count; k++)
+            found = strcmp(d->items[i].known[k].name, name) == 0;
+    displays_unlock(d);
+    return found;
 }
 
 /*******************************************************************************
@@ -375,6 +692,7 @@ int displays_sent_text(const Displays *d, const char *name, const char *format, 
     size_t len = 0;
     int types = 0;                              /* schon ausgegebene Arten */
     out[0] = '\0';
+    displays_lock(d);
     for (int i = 0; i < d->count; i++)
         for (int k = 0; k < d->items[i].known_count; k++) {
             const PicoDp *p = &d->items[i].known[k];
@@ -390,5 +708,6 @@ int displays_sent_text(const Displays *d, const char *name, const char *format, 
             if (len < size)
                 len += (size_t)snprintf(out + len, size - len, "%s%s", len ? " / " : "", text);
         }
+    displays_unlock(d);
     return types != 0;
 }

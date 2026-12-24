@@ -2,7 +2,7 @@
 #
 #   make          baut mqdisplay, i2csetup und picoload
 #   make test     baut und startet die Tests (Umrechnung, Ueberwachung, cfg, Systemnamen,
-#                 I2C, USB-Rahmen, i2csetup und picoload ohne Pico)
+#                 I2C, USB, i2csetup und picoload, alles ohne Pico)
 #   make doc      erzeugt die Doxygen-Doku in doc/
 #   make clean    raeumt auf
 #
@@ -31,23 +31,34 @@ LOAD_OBJS   := $(patsubst src/%.c,$(OBJDIR)/%.o,$(LOAD_SRCS))
 
 all: mqdisplay i2csetup picoload
 
-mqdisplay: $(MQD_OBJS) $(I2C_OBJS) $(COMMON_OBJS)
-	$(CC) $(LDFLAGS) -o $@ $^ -lmosquitto -lm
+# Verbindung zum Pico ueber I2C und USB, Geraetezeilen der cfg-Datei
+LINK_OBJS := $(OBJDIR)/i2c/pico_i2c.o $(OBJDIR)/i2c/pico_usb.o \
+             $(OBJDIR)/common/pico_frame.o $(OBJDIR)/common/pico_id.o
+CFG_OBJS  := $(OBJDIR)/common/devcfg.o $(OBJDIR)/common/ini.o
 
-i2csetup: $(SETUP_OBJS) $(I2C_OBJS)
+mqdisplay: $(MQD_OBJS) $(I2C_OBJS) $(COMMON_OBJS)
+	$(CC) $(LDFLAGS) -pthread -o $@ $^ -lmosquitto -lm
+
+i2csetup: $(SETUP_OBJS) $(LINK_OBJS) $(OBJDIR)/i2c/pico_notify.o $(CFG_OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^
 
-picoload: $(LOAD_OBJS) $(OBJDIR)/common/pimg_format.o $(OBJDIR)/common/ini.o
+picoload: $(LOAD_OBJS) $(LINK_OBJS) $(CFG_OBJS) $(OBJDIR)/common/pimg_format.o
 	$(CC) $(LDFLAGS) -o $@ $^
 
 # eigener Socket-Name, damit der Test ein laufendes mqdisplay nicht anspricht
-$(OBJDIR)/test_setup: test/test_setup.c src/i2c/pico_notify.c $(OBJDIR)/i2csetup/xmlsend.o $(OBJDIR)/i2c/pico_i2c.o
+$(OBJDIR)/test_setup: test/test_setup.c src/i2c/pico_notify.c $(OBJDIR)/i2csetup/xmlsend.o $(LINK_OBJS)
 	$(CC) $(CPPFLAGS) -Isrc/i2csetup -DPICO_NOTIFY_NAME='"mqdisplay-layout-test"' $(CFLAGS) -o $@ $^
 
 $(OBJDIR)/test_display: test/test_display.c $(OBJDIR)/mqdisplay/display.o \
-                        $(OBJDIR)/i2c/pico_i2c.o $(OBJDIR)/common/valfmt.o \
+                        $(LINK_OBJS) $(OBJDIR)/common/valfmt.o \
                         $(OBJDIR)/mqdisplay/convert.o $(OBJDIR)/common/ini.o
-	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^ -lm
+	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -pthread -o $@ $^ -lm
+
+# USB: nachgebaute Picos an Pseudoterminals
+$(OBJDIR)/test_usb: test/test_usb.c $(OBJDIR)/mqdisplay/display.o \
+                    $(LINK_OBJS) $(OBJDIR)/common/valfmt.o \
+                    $(OBJDIR)/mqdisplay/convert.o $(OBJDIR)/common/ini.o
+	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -pthread -o $@ $^ -lm
 
 $(OBJDIR)/test_convert: test/test_convert.c $(OBJDIR)/mqdisplay/convert.o \
                         $(OBJDIR)/common/idfile.o $(OBJDIR)/common/ini.o
@@ -58,26 +69,34 @@ $(OBJDIR)/test_watch: test/test_watch.c $(OBJDIR)/mqdisplay/watch.o
 
 $(OBJDIR)/test_cfg: test/test_cfg.c $(OBJDIR)/mqdisplay/mqd_cfg.o \
                     $(OBJDIR)/mqdisplay/selection.o $(OBJDIR)/mqdisplay/convert.o \
-                    $(OBJDIR)/mqdisplay/sysname.o \
+                    $(OBJDIR)/mqdisplay/sysname.o $(OBJDIR)/common/pico_id.o \
                     $(OBJDIR)/common/idfile.o $(OBJDIR)/common/ini.o $(OBJDIR)/common/valfmt.o
 	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^ -lm
 
 $(OBJDIR)/test_sysname: test/test_sysname.c $(OBJDIR)/mqdisplay/mqd_cfg.o \
                         $(OBJDIR)/mqdisplay/selection.o $(OBJDIR)/mqdisplay/convert.o \
-                        $(OBJDIR)/mqdisplay/sysname.o \
+                        $(OBJDIR)/mqdisplay/sysname.o $(OBJDIR)/common/pico_id.o \
                         $(OBJDIR)/common/idfile.o $(OBJDIR)/common/ini.o $(OBJDIR)/common/valfmt.o
 	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^ -lm
 
 $(OBJDIR)/test_picoload: test/test_picoload.c $(filter-out %/main.o,$(LOAD_OBJS)) \
-                         $(OBJDIR)/common/pimg_format.o $(OBJDIR)/common/ini.o
+                         $(LINK_OBJS) $(CFG_OBJS) $(OBJDIR)/common/pimg_format.o
 	$(CC) $(CPPFLAGS) -Isrc/picoload $(CFLAGS) -o $@ $^
+
+# Ausgabe von picoload -s in eine cfg einsetzen und wie mqdisplay lesen
+$(OBJDIR)/test_block: test/test_block.c $(OBJDIR)/picoload/devblock.o $(CFG_OBJS) \
+                      $(OBJDIR)/mqdisplay/mqd_cfg.o \
+                      $(OBJDIR)/mqdisplay/selection.o $(OBJDIR)/mqdisplay/convert.o \
+                      $(OBJDIR)/mqdisplay/sysname.o $(OBJDIR)/common/pico_id.o \
+                      $(OBJDIR)/common/idfile.o $(OBJDIR)/common/valfmt.o
+	$(CC) $(CPPFLAGS) -Isrc/mqdisplay -Isrc/picoload $(CFLAGS) -o $@ $^ -lm
 
 $(OBJDIR)/test_frame: test/test_frame.c $(OBJDIR)/common/pico_frame.o
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $^
 
 test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_frame $(OBJDIR)/test_display \
       $(OBJDIR)/test_setup $(OBJDIR)/test_cfg $(OBJDIR)/test_sysname \
-      $(OBJDIR)/test_picoload picoload
+      $(OBJDIR)/test_picoload $(OBJDIR)/test_usb $(OBJDIR)/test_block picoload i2csetup
 	$(OBJDIR)/test_convert $(OBJDIR)/test_convert.tmp
 	$(OBJDIR)/test_watch
 	$(OBJDIR)/test_frame
@@ -86,10 +105,12 @@ test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_frame $(OBJDIR)
 	$(OBJDIR)/test_cfg $(OBJDIR)/test_cfg.tmp
 	$(OBJDIR)/test_sysname $(OBJDIR)/test_sysname.tmp
 	$(OBJDIR)/test_picoload $(OBJDIR)/test_picoload.tmp ./picoload
+	$(OBJDIR)/test_block $(OBJDIR)/test_block.tmp ./picoload
+	$(OBJDIR)/test_usb $(OBJDIR)/test_usb.tmp ./i2csetup
 
 $(OBJDIR)/%.o: src/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $<
+	$(CC) $(CPPFLAGS) $(CFLAGS) -pthread -MMD -MP -c -o $@ $<
 
 doc:
 	doxygen Doxyfile

@@ -134,7 +134,7 @@ static int sim_read(void *ctx, int addr, uint8_t *d, size_t len)
     return 0;
 }
 
-static const PicoIo sim_io = { sim_write, sim_read };
+static const PicoIo sim_io = { .write = sim_write, .read = sim_read };
 
 /** Werte, wie sie aus MQTT kommen. */
 static struct { const char *name, *format, *raw; } values[] = {
@@ -170,7 +170,7 @@ static void add_dp(Sim *s, int id, int type, const char *name)
 int main(void)
 {
     static Displays d;
-    static const DisplayCfg cfg[2] = { { "A", 0x24 }, { "B", 0x25 } };
+    static const DisplayCfg cfg[2] = { { "A", 0x24, "" }, { "B", 0x25, "" } };
 
     /* A: alte Firmware, B: nicht vorhanden */
     sims[0].addr = 0x24; sims[0].present = 1; sims[0].version = PICO_VERSION(1, 1, 0);

@@ -6,6 +6,7 @@
  * globalen Variablen, die Adresse wird bei jedem Aufruf uebergeben (mehrere
  * Picos an einem Bus), jeder Fehler kommt als Rueckgabewert zurueck.
  * Gegenstueck auf dem Pico: DualCore/XML/i2c_specs.h und xml_feeder.c.
+ * Mit einem PicoBus aus pico_usb.h laeuft dasselbe Protokoll ueber USB.
  *
  * Paket Raspi -> Pico, immer in einer einzigen I2C-Uebertragung:
  * @code
@@ -81,15 +82,22 @@ typedef struct {
     char     name[PICO_NAME_LEN];   /**< Name aus der XML-Datei */
 } PicoDp;
 
-/** Uebertragungsfunktionen, austauschbar fuer Tests. Rueckgabe 0 oder -1. */
+/** Uebertragungsfunktionen, austauschbar fuer USB und Tests. Rueckgabe 0 oder -1.
+    lock, unlock und close duerfen NULL sein, dann gilt flock() und close() auf
+    PicoBus.fd. */
 typedef struct {
     int (*write)(void *ctx, int addr, const uint8_t *data, size_t len);
     int (*read)(void *ctx, int addr, uint8_t *data, size_t len);
+    int  checked;               /**< 1 = Pakete haben eine Pruefsumme: nichts
+                                     wiederholen, keine Pause vor den Daten  */
+    int  (*lock)(void *ctx);    /**< sperren, ohne zu warten                 */
+    void (*unlock)(void *ctx);  /**< wieder freigeben                        */
+    void (*close)(void *ctx);   /**< schliessen                              */
 } PicoIo;
 
-/** I2C-Bus. */
+/** I2C-Bus oder USB-Verbindung. */
 typedef struct {
-    int           fd;       /**< /dev/i2c-n, -1 = geschlossen     */
+    int           fd;       /**< Geraet, -1 = geschlossen         */
     const PicoIo *io;       /**< Uebertragungsfunktionen          */
     void         *ctx;      /**< wird an io uebergeben            */
 } PicoBus;
@@ -112,7 +120,7 @@ int pico_open(PicoBus *bus, int n);
 void pico_close(PicoBus *bus);
 
 /*******************************************************************************
- * @brief   Sperrt den Bus gegen andere Programme (flock auf /dev/i2c-n),
+ * @brief   Sperrt den Bus gegen andere Programme (flock auf das Geraet),
  *          ohne zu warten. Wirkt nur, wenn alle Programme die Sperre nutzen.
  * @param   bus  Bus
  * @return  0 bei Erfolg, -1 wenn ein anderes Programm den Bus haelt

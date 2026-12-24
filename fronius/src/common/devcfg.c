@@ -24,9 +24,8 @@ typedef struct {
 *******************************************************************************/
 static int handle_line(void *user, const char *section, char *line, const char *path, int lineno)
 {
-    (void)path; (void)lineno;
     Target *t = user;
-    DevCfg d = { "", 0 };
+    DevCfg d = { "", "", 0, "" };
     char *save;
 
     if (strcasecmp(section, "I2C") != 0 || strncasecmp(line, "Device", 6) != 0 || t->n >= t->max) return 0;
@@ -37,13 +36,44 @@ static int handle_line(void *user, const char *section, char *line, const char *
         const char *key = ini_trim(part), *value = ini_trim(eq + 1);
         if (strcasecmp(key, "DeviceName") == 0) {
             snprintf(d.name, sizeof d.name, "%s", value);
+        } else if (strcasecmp(key, "DeviceID") == 0) {
+            snprintf(d.number, sizeof d.number, "%s", value);
+        } else if (strcasecmp(key, "DeviceSerial") == 0) {
+            if (pico_id_parse_exact(value, d.serial) != 0) d.serial[0] = '\0';
         } else if (strcasecmp(key, "DeviceAddr") == 0) {
             int hex = value[0] == '0' && (value[1] == 'x' || value[1] == 'X');
             d.address = (int)strtol(value, NULL, hex ? 16 : 10);
         }
     }
-    if (d.name[0] && d.address > 0) t->dev[t->n++] = d;
+    if (d.serial[0]) d.address = pico_id_address(d.serial);
+    if (d.address >= 0x03 && d.address <= 0x77) t->dev[t->n++] = d;
+    else fprintf(stderr, "%s:%d: keine gueltige DeviceAddr oder DeviceSerial, Zeile uebergangen\n", path, lineno);
     return 0;
+}
+
+/*******************************************************************************
+ * @brief   Zeilen-Handler fuer devcfg_bus().
+ * @see     IniLineHandler
+*******************************************************************************/
+static int handle_bus(void *user, const char *section, char *line, const char *path, int lineno)
+{
+    (void)path; (void)lineno;
+    char *eq = strchr(line, '=');
+    int n;
+    if (strcasecmp(section, "I2C") != 0 || !eq) return 0;
+    *eq = '\0';
+    if (strcasecmp(ini_trim(line), "Bus") == 0 && ini_parse_int(ini_trim(eq + 1), &n) == 0) *(int *)user = n;
+    return 0;
+}
+
+/*******************************************************************************
+ * @brief   Liest die Nummer des I2C-Busses.
+ * @see     devcfg.h
+*******************************************************************************/
+int devcfg_bus(const char *path)
+{
+    int bus = -1;
+    return ini_parse(path, handle_bus, &bus) == 0 ? bus : -1;
 }
 
 /*******************************************************************************
@@ -64,9 +94,13 @@ int devcfg_load(const char *path, DevCfg *dev, int max)
 *******************************************************************************/
 int devcfg_by_name(const DevCfg *dev, int n, const char *name)
 {
-    for (int i = 0; i < n; i++)
-        if (strcasecmp(dev[i].name, name) == 0) return i;
-    return -1;
+    int found = -1;
+    for (int i = 0; i < n; i++) {
+        if (strcasecmp(dev[i].name, name) != 0) continue;
+        if (dev[i].serial[0]) return i;
+        if (found < 0) found = i;
+    }
+    return found;
 }
 
 /*******************************************************************************
@@ -77,5 +111,18 @@ int devcfg_by_address(const DevCfg *dev, int n, int address)
 {
     for (int i = 0; i < n; i++)
         if (dev[i].address == address) return i;
+    return -1;
+}
+
+/*******************************************************************************
+ * @brief   Sucht die Zeile eines Pico.
+ * @see     devcfg.h
+*******************************************************************************/
+int devcfg_by_pico(const DevCfg *dev, int n, const char *id)
+{
+    for (int i = 0; i < n; i++)
+        if (strcmp(dev[i].serial, id) == 0) return i;
+    for (int i = 0; i < n; i++)
+        if (!dev[i].serial[0] && dev[i].address == pico_id_address(id)) return i;
     return -1;
 }
