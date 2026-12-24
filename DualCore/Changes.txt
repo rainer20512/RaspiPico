@@ -293,3 +293,14 @@ Example:
      address, ID or DeviceName. picoload -s prints the device lines for
      mqdisplay.cfg. Description: fronius/PROJEKT.md.
      Host tests: fronius/test/test_usb.c, test_block.c.
+
+039. I2C_CMD_PARSER_RESET: the following packet could get lost
+     The reset is executed by task_handle_xml. If the next packet was received
+     in the meantime, i2c_feeder_init removed its first bytes and the packet was
+     lost ( about 1.5 % of the queries sent without a pause after a reset ).
+     xml_feeder.c, i2c_feeder_init: the receive buffer is not touched any more,
+     and an answer to a query after the reset is kept. Older answers are dropped
+     when the reset is received ( handle_inbuf ).
+     Only Core0 is changed. Host test FED_08a in test/xml.
+     Raspi: picoload loads images, both cores and the layout in one call and
+     sets the Pico to BOOTSEL itself. Description: fronius/PROJEKT.md.

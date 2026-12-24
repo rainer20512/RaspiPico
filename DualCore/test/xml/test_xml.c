@@ -808,6 +808,53 @@ TEST(FED_08, "RAW data between PARSER_RESET and task run is dropped")
     CHECK_EQ(mock_send_count, 0);
 }
 
+//COP***** 039 *****
+TEST(FED_08a, "PARSER_RESET is executed while the next packet is received")
+{
+    static const uint8_t qry[2] = { 0, I2C_CMD_QRY_VERSION };
+    static const char    xml[]  = "<screen name=\"X\"/>";
+    uint8_t  hdr[2], ver[2], raw[2] = { sizeof(xml)-1, I2C_CMD_RAW_DATA };
+    uint16_t errors = i2c_feeder_errors();
+
+    /* reset task runs after 0, 1 or all bytes of a query */
+    for ( int split = 0; split <= 2; split++ ) {
+        m_packet(I2C_CMD_PARSER_RESET, NULL, 0);
+        for ( int i = 0; i < 2; i++ ) {
+            if ( i == split ) core0_run();
+            mock_rx_push(qry[i]);
+            i2c_slave_handler(i2c1, I2C_SLAVE_RECEIVE);
+        }
+        i2c_slave_handler(i2c1, I2C_SLAVE_FINISH);
+        if ( split == 2 ) core0_run();
+        m_read(hdr, 2);
+        CHECK_EQ(hdr[0], 2);
+        CHECK_EQ(hdr[1], I2C_SLAVEFLAG_HASDATA);
+        m_read(ver, 2);
+        CHECK_EQ(ver[0] | ver[1] << 8, XML_PARSER_VERSION_BIN);
+        core0_run();
+        CHECK(!xml_reset_req);
+        m_drain();
+    }
+
+    /* an answer, that was not read before the reset, is dropped */
+    m_write(qry, 2);
+    m_packet(I2C_CMD_PARSER_RESET, NULL, 0);
+    core0_run();
+    m_status(&hdr[0], &hdr[1]);
+    CHECK(hdr[0] != 2);
+    m_drain();
+
+    /* ... and within XML text */
+    m_packet(I2C_CMD_PARSER_RESET, NULL, 0);
+    for ( int i = 0; i < 2; i++ ) { mock_rx_push(raw[i]); i2c_slave_handler(i2c1, I2C_SLAVE_RECEIVE); }
+    core0_run();
+    for ( unsigned i = 0; i < sizeof(xml)-1; i++ ) { mock_rx_push(xml[i]); i2c_slave_handler(i2c1, I2C_SLAVE_RECEIVE); }
+    i2c_slave_handler(i2c1, I2C_SLAVE_FINISH);
+    core0_run();
+    CHECK_EQ(mock_send_count, 1);
+    CHECK_EQ(i2c_feeder_errors(), errors);
+}
+
 TEST(FED_09, "input ring overrun (X16)")
 {
     uint8_t d[64];
@@ -1258,7 +1305,7 @@ TEST_MAIN_BEGIN("XML host tests")
     RUN(BP_01); RUN(BP_02); RUN(BP_03); RUN(BP_04);
 
     RUN(FED_01); RUN(FED_02); RUN(FED_03); RUN(FED_04); RUN(FED_05);
-    RUN(FED_06); RUN(FED_07); RUN(FED_08); RUN(FED_09); RUN(FED_10);
+    RUN(FED_06); RUN(FED_07); RUN(FED_08); RUN(FED_08a); RUN(FED_09); RUN(FED_10);
     RUN(FED_11); RUN(FED_12); RUN(FED_13); RUN(FED_14);
     RUN(FED_15); RUN(FED_16);
     RUN(DPS_01); RUN(DPS_02); RUN(DPS_03); RUN(DPS_04);

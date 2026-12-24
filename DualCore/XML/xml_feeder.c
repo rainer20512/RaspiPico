@@ -377,6 +377,8 @@ void __not_in_flash_func(handle_inbuf)(void)
 {
     switch ( i2c_in.inflags ) {
       case I2C_CMD_PARSER_RESET:
+        //COP***** 039 ***** drop an old answer here, see i2c_feeder_init
+        OUTBUF_INIT();
         xml_reset_req = true;
         TaskNotify(TASK_XML);
         break;
@@ -635,16 +637,21 @@ void __not_in_flash_func(feeder_out_finish)(uint32_t unsent)
 
 /*******************************************************************************
 * Init I2C interface:
-*  - reset read interface to <empty>
 *  - reset circular transfer buffer to XML parser to empty
 *  - reset write interface to <empty>
+* COP***** 039 *****
+*  - the packet being received is not touched: the reset is executed in task
+*    context, meanwhile the master may already send the next packet, which was
+*    lost then. The packet with the reset itself has been removed by handle_inbuf
+*  - for the same reason a binary answer or a read in progress is not touched,
+*    it belongs to a query after the reset. Older ones are dropped by handle_inbuf
 * Will be called by "xml_parser_init"
 *******************************************************************************/
 void i2c_feeder_init()
 {
-  INBUF_INIT();
   CircBuff_SetEmpty(&in);
-  OUTBUF_INIT();
+  //COP***** 039 *****
+  if ( !out_binary && !out_reading ) OUTBUF_INIT();
   //COP***** 017 *****
   out_lost = 0;
   //COP***** 029 *****
