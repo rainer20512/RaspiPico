@@ -6,8 +6,9 @@
 
 typedef struct i2c_inst { int dummy; } i2c_inst_t;
 
-/* only the registers used by xml_feeder.c */
+/* only the registers used by link_i2c.c */
 typedef struct {
+    volatile uint32_t enable;
     volatile uint32_t raw_intr_stat;
     volatile uint32_t txflr;
 } i2c_hw_t;

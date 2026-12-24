@@ -18,7 +18,7 @@ CFLAGS   := -std=gnu11 -g -O0 -Wall -Wno-pointer-sign -Wno-unused-function $(SAN
             -Istubs -I. -I$(ROOT)/common/include -I$(ROOT)/XML -I$(ROOT)/lvgl $(CFLAGS_EXTRA)
 
 SRC      := $(ROOT)/XML/xml_lexer.c $(ROOT)/XML/xml_parser_funcs.c $(ROOT)/XML/xml_parser_main.c \
-            $(ROOT)/XML/xml_feeder.c $(ROOT)/GUI/gui_editdef.c $(ROOT)/common/src/system/circbuf.c
+            $(ROOT)/XML/xml_feeder.c $(ROOT)/XML/link_i2c.c $(ROOT)/GUI/gui_editdef.c $(ROOT)/common/src/system/circbuf.c
 DEPS     := $(SRC) mocks.c mocks.h test.h $(wildcard stubs/*/*.h $(ROOT)/XML/*.h)
 EXE      := $(if $(filter Windows_NT,$(OS)),.exe,)
 

@@ -1164,6 +1164,8 @@ bool Settings(char *cmdline, size_t len, const void * arg )
 }
 #ifdef RP2040_M0_0
   #include "system/ipc.h"
+  //COP***** 037 *****
+  #include "link_usb.h"
   #if USE_UNIQUEID
     void dump_unique_id(void);
   #endif
@@ -1208,7 +1210,15 @@ static bool MainMenu(char *cmdline, size_t len, const void * arg )
               return false;
             } 
             CMD_get_one_word( &word, &wordlen );
-            IPC_Start_Core1(CMD_to_number ( word, wordlen ) );
+            //COP***** 037 *****
+            /* Core1 switches clk_usb off for a short time when it starts */
+            val = CMD_to_number ( word, wordlen );
+            if ( val > 0 ) link_usb_stop();
+            IPC_Start_Core1(val);
+            if ( val > 0 ) {
+              sleep_ms(500);
+              link_usb_start();
+            }
             CMD_get_one_word( &word, &wordlen );
             break;
         case 3:

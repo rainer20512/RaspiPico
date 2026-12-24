@@ -31,6 +31,7 @@
 #include "xml_parser_funcs.h"
 #include "xml_parser_main.h"
 #include "xml_feeder.h"
+#include "link_i2c.h"
 #include "task/minitask.h"
 #include "../../GUI/dp_lists.h"
 

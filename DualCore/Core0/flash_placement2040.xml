@@ -30,6 +30,8 @@
     <ProgramSection alignment="4" load="No" name=".bss" />
     <ProgramSection alignment="4" load="No" name=".tbss" />
     <ProgramSection alignment="4" load="No" name=".non_init" inputsections="*(.non_init .non_init.* .uninitialized_data.*)" />
+    <!-- COP***** 037 *****: moved from SCRATCH_X (2k), too small for the interrupt code of TinyUSB and of the I2C slave. Copied by thumb_crt0.s -->
+    <ProgramSection alignment="4" load="No" name=".fast_run" />
     <ProgramSection alignment="4" load="No" name=".tdata_run" />
     <ProgramSection alignment="4" load="No" name=".data_run" />
     <ProgramSection alignment="4" load="No" name=".mutex_run" address_symbol="__mutex_array_start" end_symbol="__mutex_array_end" />
@@ -48,7 +50,6 @@
     <ProgramSection alignment="4" load="No" name=".bss2" />
   </MemorySegment>
   <MemorySegment name="SCRATCH_X">
-    <ProgramSection alignment="4" load="No" name=".fast_run" />
     <ProgramSection alignment="4" load="No" name=".scratch_x_run" />
   </MemorySegment>
   <MemorySegment name="SCRATCH_Y">

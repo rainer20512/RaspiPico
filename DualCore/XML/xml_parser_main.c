@@ -13,7 +13,6 @@
 #include "debug/debug_helper.h"
 #include "system/circbuf.h"
 #include "system/util.h"
-#include "dev/i2cx.h"
 #include "parser_specs.h"
 #include "xml_feeder.h"
 #include "xml_parser_funcs.h"
@@ -21,8 +20,9 @@
 #include "system/ipc_msg.h"
 //COP***** 019 *****
 #include "hardware/sync.h"
-//COP***** 021 *****
-#include "hardware/irq.h"
+//COP***** 037 *****
+#include "link_i2c.h"
+#include "link_usb.h"
 #include "xml_parser_main.h"
 #include "../GUI/gui_ops.h"
 
@@ -69,14 +69,8 @@ bool task_init_xml(void)
     CircBuff_Init(&in, PARSER_CIRCBUF_SIZE, buff);
 
     /* initialize and arm I2C interface */
-    i2c_init_all();
-    i2c_slave_init(i2c1, my_i2c_addr, &i2c_slave_handler);
-    /* COP***** 021 *****
-     * The I2C interrupt must not wait for other interrupt handlers: the Raspi
-     * I2C master does not handle clock stretching correctly. 0x40 is above
-     * the default priority 0x80 of all other interrupts, 0x00 is kept free.
-     */
-    irq_set_priority(I2C1_IRQ, 0x40);
+    //COP***** 037 ***** moved to link_i2c.c, USB is started by main
+    link_i2c_init(my_i2c_addr);
     xml_parser_init();
 
 
@@ -120,6 +114,8 @@ void task_handle_xml  (uint32_t param)
   /*** EOC ***/
   //COP***** 029 *****
   dp_set_service();
+  //COP***** 037 ***** input was consumed: accept a waiting USB frame
+  link_usb_kick();
 }
   /**
   * @}

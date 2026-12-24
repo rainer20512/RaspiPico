@@ -254,3 +254,32 @@ Example:
      (copy/paste error).
      LVGL_update_style, STYLE_BGGRADOPA: same error, lv_style_set_bg_grad_opa is
      used now instead of lv_style_set_bg_main_opa.
+
+037. USB serial port in Core0, I2C keeps working
+     The parser can be fed over USB too ( CDC, VID 0x2E8A PID 0x000A, serial
+     number is the ID of the flash ). printf stays on the UARTs, 1200 baud does
+     nothing, reset to BOOTSEL by the reset interface of the SDK ( picotool ).
+     TinyUSB 0.18.0 is copied to DualCore/tinyusb without changes, settings in
+     Core0/include/tusb_config.h. USE_USB_LINK in config.h switches it off.
+     xml_feeder.c is independent of the link now. New XML/link_i2c.c has the I2C
+     slave handler ( moved, packets on the bus are the same ), new
+     XML/link_usb.c the USB side. Frame: fronius/src/common/pico_frame.c/.h,
+     0xA5, length, command, data ( max 129 ), CRC16-CCITT. The commands are
+     those of I2C, 0x12 reads flags and text, answers have bit 7 set.
+     USB takes over with the first valid frame, not when the port is opened.
+     Meanwhile the I2C slave is off, the Pico does not acknowledge there. I2C is
+     back, when DTR goes off or USB is removed. Text and packets that are not
+     finished are dropped then, so wait for status without BUSY before closing.
+     Nothing is dropped, if the parser is busy: the frame waits and USB stops
+     the Raspi. TinyUSB runs in a user interrupt of lowest priority ( 0xc0 ).
+     USB starts after Core1 and is disconnected during a restart of Core1.
+     flash_placement2040.xml of Core0: .fast is in RAM now instead of SCRATCH_X
+     ( 2k ), it has the interrupt code of TinyUSB and of the I2C slave.
+     The path from the I2C interrupt to the first byte of an answer is in RAM
+     completely and calls the feeder once instead of once per byte. link_i2c.c,
+     pico_i2c_slave and TinyUSB are compiled with -O2, otherwise inline
+     functions of the SDK are called in flash. Debug output for queries of
+     version and datapoints only if DEBUG_PARSER > 1, it was printed while the
+     Raspi was waiting for the answer already.
+     Host tests: test/usb ( TinyUSB with a simulated controller ), test/xml has
+     link_i2c.c and my_i2c_addr now, fronius/test/test_frame.c.

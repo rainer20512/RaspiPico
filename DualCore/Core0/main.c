@@ -19,6 +19,8 @@
 #include "../../GUI/gui_ops.h"
 #include "xml_feeder.h"
 #include "xml_parser_main.h"
+//COP***** 037 *****
+#include "link_usb.h"
 
 // Pico W devices use a GPIO on the WIFI chip for the LED,
 // so when building for Pico W, CYW43_WL_GPIO_LED_PIN will be defined
@@ -193,6 +195,12 @@ bool rx_chars_available(void);
     print_unique_id();
 #endif
     printf("I2C Address is 0x%02x\n", my_i2c_addr);
+
+    /* COP***** 037 *****
+     * Start USB after Core1: Core1 switches clk_usb off for a short time, when it
+     * initializes the clocks
+     */
+    link_usb_start();
 
     ProfilerSwitchTo(JOB_TASK_MAIN);  
 

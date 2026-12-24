@@ -35,6 +35,8 @@
 #define CORE1_AUTOSTART   1
 #define USE_I2C_OUTPUT    1           /* Set to 1 to send diganostic and error msgs to I2C master */
 #define USE_UNIQUEID      1
+//COP***** 037 *****
+#define USE_USB_LINK      1           /* Set to 1 to use USB serial as alternative to I2C, see XML/link_usb.c */
 
 
 #define FALLBACK_I2C_ADDR 0x24          /* I2C Address to use when unique id cannot be determined   */

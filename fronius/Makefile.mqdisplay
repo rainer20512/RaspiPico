@@ -2,7 +2,7 @@
 #
 #   make          baut mqdisplay, i2csetup und picoload
 #   make test     baut und startet die Tests (Umrechnung, Ueberwachung, cfg, Systemnamen,
-#                 I2C, i2csetup und picoload ohne Pico)
+#                 I2C, USB-Rahmen, i2csetup und picoload ohne Pico)
 #   make doc      erzeugt die Doxygen-Doku in doc/
 #   make clean    raeumt auf
 #
@@ -72,11 +72,15 @@ $(OBJDIR)/test_picoload: test/test_picoload.c $(filter-out %/main.o,$(LOAD_OBJS)
                          $(OBJDIR)/common/pimg_format.o $(OBJDIR)/common/ini.o
 	$(CC) $(CPPFLAGS) -Isrc/picoload $(CFLAGS) -o $@ $^
 
-test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_display \
+$(OBJDIR)/test_frame: test/test_frame.c $(OBJDIR)/common/pico_frame.o
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $^
+
+test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_frame $(OBJDIR)/test_display \
       $(OBJDIR)/test_setup $(OBJDIR)/test_cfg $(OBJDIR)/test_sysname \
       $(OBJDIR)/test_picoload picoload
 	$(OBJDIR)/test_convert $(OBJDIR)/test_convert.tmp
 	$(OBJDIR)/test_watch
+	$(OBJDIR)/test_frame
 	$(OBJDIR)/test_display
 	$(OBJDIR)/test_setup
 	$(OBJDIR)/test_cfg $(OBJDIR)/test_cfg.tmp

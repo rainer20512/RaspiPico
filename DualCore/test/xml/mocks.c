@@ -30,6 +30,7 @@ size_t   mock_tx_len;
 char     mock_dbg_log[LOGSIZE];
 size_t   mock_dbg_len;
 i2c_inst_t mock_i2c1;
+uint8_t  my_i2c_addr = 0x24;            /* defined in main.c of Core0 */
 
 /* globals of the real system */
 const char      *LVGL_VersinfoStr0 = "9.4.0";

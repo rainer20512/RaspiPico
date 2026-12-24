@@ -15,10 +15,34 @@
 #define _XML_FEEDER_H_
 #include "config/config.h"
 
-#include "pico/i2c_slave.h"
-
-void i2c_slave_handler(i2c_inst_t *i2c, i2c_slave_event_t event);
 void i2c_feeder_init  (void);
+
+/* COP***** 037 *****
+ * packets in I2C format, used by link_i2c.c in interrupt context
+ */
+void     inbuf_put         (char c);            /* got a byte                 */
+void     inbuf_end         (void);              /* end of transaction         */
+uint32_t feeder_out_start  (const uint8_t **data);  /* master reads           */
+void     feeder_out_sent   (uint32_t num);      /* bytes written to TX FIFO   */
+void     feeder_out_finish (uint32_t unsent);   /* read is finished           */
+
+/* COP***** 037 *****
+ * commands without I2C packet format, used by link_usb.c
+ */
+typedef enum {
+    FEEDER_CMD_UNKNOWN,
+    FEEDER_CMD_SET,                 /* no answer */
+    FEEDER_CMD_QUERY,               /* one answer */
+} Feeder_Cmd_Enum;
+
+#define FEEDER_NOANSWER     (-1)
+#define FEEDER_LATER        (-2)    /* not accepted yet, try again            */
+
+Feeder_Cmd_Enum feeder_cmd_type  (uint8_t cmd);
+int32_t         feeder_exec      (uint8_t cmd, const uint8_t *data, uint32_t len, uint8_t *answer);
+/* switch between the links: reset packet state and output buffer */
+void            feeder_link_reset(void);
+/*** EOC ***/
 
 /* COP***** 017 *****
  * set by I2C interrupt on I2C_CMD_PARSER_RESET, reset is executed and flag
