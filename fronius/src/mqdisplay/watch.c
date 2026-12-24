@@ -7,10 +7,26 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #define KLOG_WARNING "<4>"  /**< Prioritaet KERN_WARNING fuer /dev/kmsg */
+#define SYSTEMD_FD   3      /**< erster von systemd uebergebener Deskriptor */
+
+/*******************************************************************************
+ * @brief   Prueft, ob systemd das Kernel-Log schon geoeffnet uebergeben hat
+ *          (OpenFile=/dev/kmsg:kmsg in mqdisplay.service).
+ * @return  Dateideskriptor oder -1
+*******************************************************************************/
+static int klog_from_systemd(void)
+{
+    const char *pid   = getenv("LISTEN_PID");
+    const char *names = getenv("LISTEN_FDNAMES");
+    if (!pid || !names || atol(pid) != (long)getpid() || strcmp(names, "kmsg") != 0) return -1;
+    if (fcntl(SYSTEMD_FD, F_SETFD, FD_CLOEXEC) != 0) return -1;
+    return SYSTEMD_FD;
+}
 
 /*******************************************************************************
  * @brief   Merkt einen neuen Wert oder den Programmstart.
@@ -40,7 +56,8 @@ long watch_due(Watch *w, long long now)
 *******************************************************************************/
 int watch_open_klog(void)
 {
-    return open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+    int fd = klog_from_systemd();
+    return fd >= 0 ? fd : open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
 }
 
 /*******************************************************************************

@@ -50,6 +50,8 @@
 #include <string.h>
 #include <time.h>
 
+#define EXIT_CONFIG       2     /**< Aufruf oder cfg-Datei fehlerhaft, der
+                                     Dienst startet dann nicht neu        */
 #define MQD_MAX_RAW       64    /**< Maximale Laenge eines Rohwerts      */
 #define MQD_CONNECT_WAIT  5000  /**< Wartezeit auf den Broker in ms      */
 #define MQD_RETAINED_WAIT 1500  /**< Wartezeit auf retained Werte in ms  */
@@ -437,7 +439,8 @@ static void check_stall(Store *st, int connected, int klog)
  * @brief   Programmeinstieg.
  * @param   argc  Anzahl Argumente
  * @param   argv  Argumente, siehe cmdline_usage()
- * @return  0 bei normalem Ende, 1 bei Fehler
+ * @return  0 bei normalem Ende, 1 bei Fehler, EXIT_CONFIG bei falschem
+ *          Aufruf oder fehlerhafter cfg-Datei
 *******************************************************************************/
 int main(int argc, char **argv)
 {
@@ -449,7 +452,7 @@ int main(int argc, char **argv)
 
     if (cmdline_parse(argc, argv, &opt) != 0) {
         cmdline_usage(argv[0]);
-        return 1;
+        return EXIT_CONFIG;
     }
     if (opt.show_help) {
         cmdline_usage(argv[0]);
@@ -470,7 +473,7 @@ int main(int argc, char **argv)
     }
 
     mqd_cfg_defaults(&cfg);
-    if (mqd_cfg_load(opt.config_file, &cfg, opt.config_given) != 0) return 1;
+    if (mqd_cfg_load(opt.config_file, &cfg, opt.config_given) != 0) return EXIT_CONFIG;
 
     /* Vereinigungsmenge aus cfg ([Settings]) und Kommandozeile (-n, -m) */
     selection_init(&wanted);

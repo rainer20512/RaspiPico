@@ -116,7 +116,9 @@ mqdisplay [-c datei] [-v0|-v1|-v2] [-n ID,ID,...] [-m Name,Name,...] [-1] [-h]
   Zyklus alle Werte, auch unveränderte, ein ruhiger Zeitraum löst also nichts aus. Vorgehaltene
   (retained) Werte und `status` zählen nicht als Aktualisierung.
 - Ins Kernel-Log schreiben darf nur root. Ohne das Recht steht beim Start ein Hinweis auf stderr und die
-  Meldung erscheint nur dort. Ein späterer systemd-Dienst braucht dafür root, also kein `User=`.
+  Meldung erscheint nur dort. Der Dienst läuft trotzdem als `rainer`: systemd öffnet `/dev/kmsg` und übergibt
+  es (`OpenFile=` in `mqdisplay.service`, `klog_from_systemd()` in `watch.c`).
+- Rückgabewert: 0 normales Ende, 1 Fehler, 2 falscher Aufruf oder fehlerhafte cfg-Datei.
 - `-n` IDs, `-m` DisplayNames; Vereinigung mit `WantedIDs`/`WantedDisplayNames` aus der cfg.
 - Ausgabe beim Start, danach **ereignisgesteuert**: neuer Block, sobald sich ein ausgewählter
   Wert ändert (ohne Auswahl: irgendein Wert); ausgegeben wird nach 300 ms Ruhe, also höchstens
@@ -155,6 +157,19 @@ DeviceID=2, DeviceName=ObenRechts, DeviceAddr=0x20
 [Identifiers]            ; erzeugt mit: frpoll -w mqdisplay.cfg
 ...
 ```
+
+### mqdisplay als Dienst
+
+Vorlage `mqdisplay.service`, Installation steht im Kopf der Datei (braucht sudo mit Passwort). Auf
+192.168.1.66 seit 23.12.2026 eingerichtet, beide Displays werden versorgt.
+- Läuft als `rainer`, mit `-v0`. Log mit allen Meldungen: `journalctl -u mqdisplay -f`.
+- Startet beim Booten und 10 s nach jedem Ende neu, außer nach `systemctl stop` und bei Rückgabewert 2.
+  Einen Absturz erkennt man im Log an `code=killed, status=11/SEGV` oder ähnlich.
+- Nach einem Build oder einer Änderung der cfg: `sudo systemctl restart mqdisplay`.
+- Werte von Hand ansehen: `sudo systemctl stop mqdisplay`, `./mqdisplay -v1`, danach `sudo systemctl start mqdisplay`.
+- Anlass: In der Nacht zum 23.12.2026 endete das von Hand gestartete mqdisplay. Die SSH-Sitzung des PCs lief um
+  06:45 Uhr in einen Timeout und wurde samt root-Shell geschlossen. Hinweise auf einen Absturz gab es nicht.
+- Nie zwei mqdisplay mit derselben `ClientId` am Broker betreiben, sie werfen sich gegenseitig hinaus.
 
 ### mqdisplay – Werte an Pico-Displays (I2C)
 
@@ -285,7 +300,7 @@ printf-artig mit genau einer Umwandlung, Text davor/dahinter erlaubt, `%%` = Pro
 ## Quellcode
 
 ```
-Makefile.frpoll, Makefile.mqdisplay, Doxyfile, frpoll.cfg, frpoll.service, mqdisplay.cfg
+Makefile.frpoll, Makefile.mqdisplay, Doxyfile, frpoll.cfg, frpoll.service, mqdisplay.cfg, mqdisplay.service
 src/common/   meter.c/h   (HTTP-Abruf + JSON-Flattener, nur POSIX-Sockets)
               ini.c/h     (tabellengesteuerter INI-Parser)
               idfile.c/h  ([Identifiers] lesen/abgleichen/schreiben)

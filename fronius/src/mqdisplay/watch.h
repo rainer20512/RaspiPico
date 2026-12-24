@@ -38,7 +38,8 @@ long watch_due(Watch *w, long long now);
 
 /*******************************************************************************
  * @brief   Oeffnet das Kernel-Log (/dev/kmsg). Schreiben darf dort
- *          ueblicherweise nur root.
+ *          ueblicherweise nur root. Als Dienst laeuft mqdisplay ohne
+ *          root, dann oeffnet systemd das Kernel-Log und uebergibt es.
  * @return  Dateideskriptor oder -1 (errno gesetzt)
 *******************************************************************************/
 int watch_open_klog(void);

@@ -1,0 +1,31 @@
+# systemd-Unit fuer mqdisplay (192.168.1.66)
+#
+# Installieren (vorher ein von Hand gestartetes mqdisplay beenden):
+#   sudo cp /home/rainer/fronius/mqdisplay.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now mqdisplay
+# Log ansehen:
+#   journalctl -u mqdisplay -f
+# Nach einem neuen Build oder einer Aenderung der cfg-Datei:
+#   sudo systemctl restart mqdisplay
+
+[Unit]
+Description=Smart-Meter-Werte aus MQTT auf Pico-Displays (mqdisplay)
+After=network-online.target
+Wants=network-online.target
+# nie aufgeben, auch wenn der I2C-Bus laenger fehlt
+StartLimitIntervalSec=0
+
+[Service]
+User=rainer
+WorkingDirectory=/home/rainer/fronius
+ExecStart=/home/rainer/fronius/mqdisplay -c /home/rainer/fronius/mqdisplay.cfg
+# ins Kernel-Log darf nur root schreiben, deshalb oeffnet systemd es
+OpenFile=/dev/kmsg:kmsg
+Restart=always
+RestartSec=10
+# 2 = Aufruf oder cfg-Datei fehlerhaft, ein Neustart hilft dann nicht
+RestartPreventExitStatus=2
+
+[Install]
+WantedBy=multi-user.target
