@@ -20,7 +20,7 @@
  * Die Umrechnung ist optional und beginnt nach dem ersten Komma hinter
  * dem DisplayName, auf das "<Wort>=" folgt; das Semikolon zwischen ihren
  * Teilen ist kein Kommentar. Alles andere nach dem dritten Komma gehoert
- * zum DisplayName. Den Inhalt der Umrechnung prueft mqdisplay (convert.h),
+ * zum DisplayName, ein Komma ganz am Ende wird ignoriert. Den Inhalt der Umrechnung prueft mqdisplay (convert.h),
  * hier wird sie nur gelesen und unveraendert geschrieben. Kommentarzeilen
  * innerhalb von [Identifiers] bleiben beim Schreiben an ihrer Stelle
  * erhalten. Eine Kommentarzeile der Form "; <ID>, <FroniusName>, ..."
@@ -79,6 +79,7 @@ int idfile_load(const char *path, IdList *list);
  * - neue Namen werden mit der naechsten freien ID angehaengt
  * - Eintraege ohne ID, deren Name geliefert wird, bekommen eine neue ID
  * - Namen, die der WR nicht mehr liefert, bleiben ohne ID erhalten
+ * - Systemnamen von mqdisplay (beginnen mit '$') behalten ihre ID
  * - auskommentierte Eintraege und Kommentare bleiben unveraendert
  *
  * @param   list     Liste, wird aktualisiert

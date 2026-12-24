@@ -334,6 +334,16 @@ int main(void)
     displays_service(&d);
     CHECK(!displays_has(&d, "F") && displays_has(&d, "I2"));
 
+    /* nur das Display mit dem Datenpunkt wird angesprochen */
+    int q0 = sims[0].queries, q1 = sims[1].queries;
+    values[1].raw = "77";
+    displays_notify_name(&d, "Nix");
+    displays_service(&d);
+    CHECK(sims[0].queries == q0 && sims[1].queries == q1);
+    displays_notify_name(&d, "I2");
+    displays_service(&d);
+    CHECK(sims[0].queries > q0 && sims[1].queries == q1 && strcmp(sims[0].value[0], "77") == 0);
+
     /* gestoerter Bus: jede dritte Antwort verfaelscht, jedes siebte Paket weg.
        Alle Werte kommen trotzdem an, kein Display faellt aus. */
     sims[0].count = 0;

@@ -302,6 +302,17 @@ void displays_notify(Displays *d)
 }
 
 /*******************************************************************************
+ * @brief   Merkt vor, dass sich ein Wert geaendert hat.
+ * @see     display.h
+*******************************************************************************/
+void displays_notify_name(Displays *d, const char *name)
+{
+    for (int i = 0; i < d->count; i++)
+        for (int k = 0; k < d->items[i].count; k++)
+            if (strcmp(d->items[i].dps[k].name, name) == 0) d->items[i].pending = 1;
+}
+
+/*******************************************************************************
  * @brief   Behandelt ein Display wie beim Programmstart.
  * @see     display.h
 *******************************************************************************/

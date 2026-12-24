@@ -5,6 +5,7 @@
 #include "mqd_cfg.h"
 #include "convert.h"
 #include "ini.h"
+#include "sysname.h"
 #include "valfmt.h"
 
 #include <ctype.h>
@@ -267,19 +268,28 @@ static int handle_line(void *user, const char *section, char *line, const char *
 }
 
 /*******************************************************************************
- * @brief   Prueft alle FormatStr in [Identifiers]. Ungueltige werden
- *          gemeldet und geleert, der Wert erscheint dann unformatiert.
+ * @brief   Prueft alle Systemnamen und FormatStr in [Identifiers]. Unbekannte
+ *          Systemnamen werden gemeldet und haben keinen Wert. Ungueltige
+ *          FormatStr werden gemeldet und geleert, der Wert erscheint dann
+ *          unformatiert.
  * @param   path  Dateiname fuer die Meldung
  * @param   ids   Eintraege
- * @return  Anzahl ungueltiger FormatStr
+ * @return  Anzahl Fehler
 *******************************************************************************/
 static int check_formats(const char *path, IdList *ids)
 {
     int bad = 0;
     for (int i = 0; i < ids->count; i++) {
         IdEntry *e = &ids->entries[i];
-        if (e->kind == IDE_COMMENT || !e->format[0]) continue;
-        if (valfmt_check(e->format) != 0) {
+        if (e->kind == IDE_COMMENT) continue;
+        SysName sys = sysname_find(e->name);
+        if (sys == SYS_UNKNOWN && e->kind == IDE_ENTRY) {
+            fprintf(stderr, "%s: unbekannter Systemname %s, erlaubt: %s, %s\n", path, e->name,
+                    sysname_text(SYS_UNIXTIME), sysname_text(SYS_IDLETIME));
+            bad++;
+        }
+        if (!e->format[0]) continue;
+        if ((sys == SYS_UNIXTIME ? sysname_time_check(e->format) : valfmt_check(e->format)) != 0) {
             fprintf(stderr, "%s: ungueltiger FormatStr '%s' bei %s, Wert wird unformatiert ausgegeben\n",
                     path, e->format, e->name);
             e->format[0] = '\0';

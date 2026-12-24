@@ -256,9 +256,32 @@ i2csetup [-b bus] <adresse> [xml-datei]        z. B. ./i2csetup 0x77 ~/i2c/label
   Das frpoll auf 192.168.1.10 bleibt deshalb bewusst auf dem alten Stand (Entscheidung vom 22.12.2026):
   Sein `-w` lehnt eine cfg mit mehrfachen Einträgen mit „doppelt“ ab und ändert sie nicht.
 - IDs 1…45 entsprechen der alphabetischen Reihenfolge der FroniusNamen (wie im alten fronius-meter).
+- Ein Komma ganz am Ende der Zeile (`48, $UNIXTIME, %H, HOUR,`) wird ignoriert.
 - Einschränkungen: Kommentar am Zeilenende eines Eintrags geht beim Aktualisieren verloren;
   Kommentarzeilen werden nach 127 Zeichen abgeschnitten.
 - Auskommentierte Einträge zeigt mqdisplay nicht an.
+
+### Systemnamen (nur mqdisplay)
+
+Werte, die mqdisplay selbst liefert. Sie stehen an der Stelle des FroniusNamens und beginnen mit `$` (`sysname.c`):
+```
+48, $UNIXTIME, %H, HOUR
+50, $UNIXTIME, %S, SEC
+51, $IDLETIME, , MQTTDEAD, outval=(inval >= 300 ? 1 : 0)
+```
+- `$UNIXTIME`: Systemzeit in Sekunden wie `time()`. Ein FormatStr ist hier ein Format von `strftime()` und liefert
+  die Ortszeit mit Sommerzeit, auch mehrere Umwandlungen wie `%H:%M`. `%d` ist also der Tag, `%s` die Sekunden,
+  `%-H` die Stunde ohne führende 0. Tages- und Monatsnamen sind englisch.
+- Das Ergebnis eines Zeitformats ist selbst der Wert. Ein Text-Datenpunkt bekommt `08`, ein Zahlen-Datenpunkt 8.
+  Das ist die einzige Ausnahme von der Regel, dass ein FormatStr nur bei Text erlaubt ist.
+- `$IDLETIME`: Sekunden ohne neue Werte per MQTT, in Schritten von 60 (`WATCH_IDLE_STEP_S`). Gezählt wird wie bei der
+  15-Minuten-Meldung, vorgehaltene Werte und `status` zählen nicht. Ein Neustart von mqdisplay beginnt bei 0.
+- Umrechnung wirkt wie sonst, bei `$UNIXTIME` vor dem Zeitformat.
+- Angesprochen werden nur Displays mit einem Datenpunkt, dessen Wert sich geändert hat: SEC jede Sekunde, MIN jede
+  Minute. Ohne `$UNIXTIME` in der cfg entfällt der Sekundentakt.
+- Auf stdout lösen Systemnamen allein keine neue Ausgabe aus, sie erscheinen mit dem nächsten Block.
+- Ein unbekannter `$`-Name wird beim Start gemeldet und hat keinen Wert.
+- `frpoll -w` nimmt Systemnamen die ID nicht weg. Das gilt erst für ein frpoll ab dem Stand vom 24.12.2026.
 
 ### Umrechnung (optional, nur mqdisplay)
 
@@ -311,10 +334,11 @@ src/i2csetup/ main.c, xmlsend.c/h (XML-Text senden)
 src/frpoll/   main.c, cmdline.c/h, frpoll_cfg.c/h
 src/mqdisplay/ main.c, cmdline.c/h, mqd_cfg.c/h, selection.c/h, display.c/h,
               convert.c/h (Umrechnung), instance.c/h (Sperre gegen doppelten Start),
-              watch.c/h (Meldung, wenn keine neuen Werte kommen)
+              watch.c/h (Meldung, wenn keine neuen Werte kommen; $IDLETIME),
+              sysname.c/h (Systemnamen $UNIXTIME und $IDLETIME)
 test/         test_display.c (I2C-Ausgabe mit simulierten Picos), test_convert.c (Umrechnung),
               test_watch.c (Meldung ohne neue Werte), test_setup.c (i2csetup),
-              test_cfg.c (Gerätezeilen in [I2C])
+              test_cfg.c (Gerätezeilen in [I2C]), test_sysname.c (Systemnamen)
 ```
 Konventionen: Doxygen-Kommentare (deutsch), Funktionsköpfe zwischen `/` + 79 `*` und
 79 `*` + `/` (je 80 Zeichen); Optionen und cfg-Schlüssel tabellengesteuert erweiterbar.

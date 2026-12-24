@@ -14,6 +14,8 @@
 #define WATCH_STALL_S 900   /**< Zeit ohne neue Werte bis zur Meldung in s */
 #endif
 
+#define WATCH_IDLE_STEP_S 60    /**< Schrittweite von watch_idle() in s */
+
 /** Zustand der Ueberwachung, Zeiten in ms. */
 typedef struct {
     long long last_value;   /**< letzter neuer Wert, anfangs der Start  */
@@ -35,6 +37,15 @@ void watch_value(Watch *w, long long now);
  * @return  Sekunden seit dem letzten Wert, 0 = keine Meldung faellig
 *******************************************************************************/
 long watch_due(Watch *w, long long now);
+
+/*******************************************************************************
+ * @brief   Liefert die Zeit seit dem letzten neuen Wert, anfangs seit dem
+ *          Programmstart, abgerundet auf ganze WATCH_IDLE_STEP_S.
+ * @param   w    Ueberwachung
+ * @param   now  aktuelle Zeit in ms (CLOCK_MONOTONIC)
+ * @return  0, 60, 120, ... Sekunden
+*******************************************************************************/
+long watch_idle(const Watch *w, long long now);
 
 /*******************************************************************************
  * @brief   Oeffnet das Kernel-Log (/dev/kmsg). Schreiben darf dort

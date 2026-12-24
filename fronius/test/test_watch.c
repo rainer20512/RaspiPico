@@ -37,6 +37,16 @@ int main(void)
     CHECK(watch_due(&w, start + 10 * t) > 900);
     CHECK(watch_due(&w, start + 10 * t + 100) == 0);
 
+    /* Zeit ohne neue Werte in Schritten von 60 s */
+    watch_value(&w, start);
+    CHECK(watch_idle(&w, start) == 0 && watch_idle(&w, start + 60 * s - 1) == 0);
+    CHECK(watch_idle(&w, start + 60 * s) == 60 && watch_idle(&w, start + 119 * s) == 60);
+    CHECK(watch_idle(&w, start + 300 * s) == 300);
+    watch_due(&w, start + t);                       /* die Meldung aendert sie nicht */
+    CHECK(watch_idle(&w, start + t) == 900);
+    watch_value(&w, start + t + s);
+    CHECK(watch_idle(&w, start + t + 2 * s) == 0);
+
     printf(failed ? "%d Fehler\n" : "alle Tests bestanden\n", failed);
     return failed != 0;
 }

@@ -1,7 +1,7 @@
 # Makefile fuer mqdisplay und i2csetup (192.168.1.66, liegt dort als "Makefile")
 #
 #   make          baut mqdisplay und i2csetup
-#   make test     baut und startet die Tests (Umrechnung, Ueberwachung, cfg,
+#   make test     baut und startet die Tests (Umrechnung, Ueberwachung, cfg, Systemnamen,
 #                 I2C und i2csetup ohne Pico)
 #   make doc      erzeugt die Doxygen-Doku in doc/
 #   make clean    raeumt auf
@@ -53,16 +53,24 @@ $(OBJDIR)/test_watch: test/test_watch.c $(OBJDIR)/mqdisplay/watch.o
 
 $(OBJDIR)/test_cfg: test/test_cfg.c $(OBJDIR)/mqdisplay/mqd_cfg.o \
                     $(OBJDIR)/mqdisplay/selection.o $(OBJDIR)/mqdisplay/convert.o \
+                    $(OBJDIR)/mqdisplay/sysname.o \
                     $(OBJDIR)/common/idfile.o $(OBJDIR)/common/ini.o $(OBJDIR)/common/valfmt.o
 	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^ -lm
 
+$(OBJDIR)/test_sysname: test/test_sysname.c $(OBJDIR)/mqdisplay/mqd_cfg.o \
+                        $(OBJDIR)/mqdisplay/selection.o $(OBJDIR)/mqdisplay/convert.o \
+                        $(OBJDIR)/mqdisplay/sysname.o \
+                        $(OBJDIR)/common/idfile.o $(OBJDIR)/common/ini.o $(OBJDIR)/common/valfmt.o
+	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^ -lm
+
 test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_display \
-      $(OBJDIR)/test_setup $(OBJDIR)/test_cfg
+      $(OBJDIR)/test_setup $(OBJDIR)/test_cfg $(OBJDIR)/test_sysname
 	$(OBJDIR)/test_convert $(OBJDIR)/test_convert.tmp
 	$(OBJDIR)/test_watch
 	$(OBJDIR)/test_display
 	$(OBJDIR)/test_setup
 	$(OBJDIR)/test_cfg $(OBJDIR)/test_cfg.tmp
+	$(OBJDIR)/test_sysname $(OBJDIR)/test_sysname.tmp
 
 $(OBJDIR)/%.o: src/%.c
 	@mkdir -p $(dir $@)

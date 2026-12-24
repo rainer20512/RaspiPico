@@ -20,6 +20,9 @@
  *  -# parallel dazu bekommen die Displays aus [I2C] (DeviceAddr)
  *     ihre Werte ueber I2C (siehe display.h). Das haengt nicht von der
  *     Auswahl fuer die Ausgabe ab. Ohne DeviceAddr bleibt I2C unbenutzt.
+ *  -# $UNIXTIME und $IDLETIME (siehe sysname.h) liefert mqdisplay selbst.
+ *     Sie gehen bei jeder Aenderung an die Displays, loesen aber keine
+ *     Ausgabe auf stdout aus
  *  -# meldet i2csetup ein geladenes Layout, bekommt dieses Display alle
  *     Werte neu (siehe pico_notify.h)
  *  -# kommt WATCH_STALL_S lang kein neuer Wert, Meldung auf stderr und im
@@ -41,6 +44,7 @@
 #include "mqd_cfg.h"
 #include "mqtt.h"
 #include "pico_notify.h"
+#include "sysname.h"
 #include "valfmt.h"
 #include "watch.h"
 
@@ -61,7 +65,7 @@
 /** Ergebnis der Umrechnung eines Werts. */
 typedef enum {
     CONV_NONE,                  /**< keine Umrechnung, es gilt raw   */
-    CONV_OK,                    /**< umgerechnet, es gilt outval     */
+    CONV_OK,                    /**< umgerechnet, es gilt text       */
     CONV_FAILED                 /**< kein Wert                       */
 } ConvState;
 
@@ -74,8 +78,7 @@ typedef struct {
 /** Umgerechneter Wert eines Eintrags aus [Identifiers]. */
 typedef struct {
     ConvState state;            /**< Ergebnis der Umrechnung         */
-    char outval[12];            /**< umgerechneter Wert als Text     */
-
+    char text[64];              /**< outval oder formatierte Zeit    */
 } Converted;
 
 /** Alle empfangenen Werte und der Status von frpoll. */
@@ -90,6 +93,7 @@ typedef struct {
     struct timespec last_msg;   /**< Zeitpunkt der letzten Nachricht */
     Item  items[MAX_VALUES];    /**< Werte in Empfangsreihenfolge    */
     int   count;                /**< Anzahl Werte                    */
+    Item  sys[SYS_COUNT];       /**< Werte der Systemnamen           */
     Converted conv[ID_MAX_ENTRIES]; /**< je Eintrag in cfg->ids      */
     int   received;             /**< Nachrichten seit Programmstart  */
     char  status[16];           /**< online/offline von frpoll       */
@@ -117,6 +121,8 @@ static void on_signal(int sig)
 *******************************************************************************/
 static const Item *store_find(const Store *st, const char *name)
 {
+    SysName sys = sysname_find(name);
+    if (sys < SYS_COUNT) return st->sys[sys].name[0] ? &st->sys[sys] : NULL;
     for (int i = 0; i < st->count; i++)
         if (strcmp(st->items[i].name, name) == 0) return &st->items[i];
     return NULL;
@@ -169,17 +175,39 @@ static long ms_since(const struct timespec *t)
  * @brief   Liefert den geltenden Wert eines Eintrags als Text.
  * @param   it  Wert
  * @param   cv  Umrechnung des Eintrags, NULL = keine
- * @return  outval oder Rohwert, NULL wenn die Umrechnung nicht moeglich war
+ * @return  umgerechneter Wert oder Rohwert, NULL wenn die Umrechnung nicht moeglich war
 *******************************************************************************/
 static const char *value_text(const Item *it, const Converted *cv)
 {
     if (!cv || cv->state == CONV_NONE) return it->raw;
-    return cv->state == CONV_OK ? cv->outval : NULL;
+    return cv->state == CONV_OK ? cv->text : NULL;
 }
 
 /*******************************************************************************
- * @brief   Rechnet einen neuen Rohwert fuer alle Eintraege mit Umrechnung um.
- *          Ein Fehler wird gemeldet, wenn der vorige Wert noch in Ordnung war.
+ * @brief   Prueft, ob der FormatStr eines Eintrags ein Zeitformat ist.
+ * @param   e  Eintrag aus [Identifiers]
+ * @return  1 wenn ja, sonst 0
+*******************************************************************************/
+static int has_time_format(const IdEntry *e)
+{
+    return e->format[0] && sysname_find(e->name) == SYS_UNIXTIME;
+}
+
+/*******************************************************************************
+ * @brief   Liefert den FormatStr, der auf den geltenden Wert noch anzuwenden
+ *          ist. Ein Zeitformat steckt schon im Wert.
+ * @param   e  Eintrag aus [Identifiers]
+ * @return  FormatStr, "" = keiner
+*******************************************************************************/
+static const char *value_format(const IdEntry *e)
+{
+    return has_time_format(e) ? "" : e->format;
+}
+
+/*******************************************************************************
+ * @brief   Rechnet einen neuen Rohwert fuer alle Eintraege mit Umrechnung oder
+ *          Zeitformat um. Ein Fehler wird gemeldet, wenn der vorige Wert noch
+ *          in Ordnung war.
  * @param   st  Werte (mit Konfiguration)
  * @param   it  Wert
 *******************************************************************************/
@@ -189,12 +217,14 @@ static void convert_item(Store *st, const Item *it)
     for (int i = 0; i < ids->count; i++) {
         const IdEntry *e = &ids->entries[i];
         Converted *cv = &st->conv[i];
-        if (e->kind != IDE_ENTRY || !e->conv[0] || strcmp(e->name, it->name) != 0) continue;
+        if (e->kind != IDE_ENTRY || (!e->conv[0] && !has_time_format(e)) ||
+            strcmp(e->name, it->name) != 0) continue;
 
         int32_t v;
         const char *err = "";
         if (convert_apply(e->conv, it->raw, &v, &err) == 0) {
-            snprintf(cv->outval, sizeof cv->outval, "%ld", (long)v);
+            if (has_time_format(e)) sysname_time_format(e->format, v, cv->text, sizeof cv->text);
+            else                    snprintf(cv->text, sizeof cv->text, "%ld", (long)v);
             cv->state = CONV_OK;
             continue;
         }
@@ -217,6 +247,38 @@ static long long now_ms(void)
 }
 
 /*******************************************************************************
+ * @brief   Setzt die Werte der Systemnamen. Aendert sich dadurch der Wert eines
+ *          Datenpunkts, wird sein Display vorgemerkt.
+ * @param   st  Werte (mit Konfiguration und Ueberwachung)
+ * @param   d   Displays
+*******************************************************************************/
+static void update_system(Store *st, Displays *d)
+{
+    static Converted old[ID_MAX_ENTRIES];
+    const IdList *ids = &st->cfg->ids;
+
+    for (int s = 0; s < SYS_COUNT; s++) {
+        if (!idlist_find_name(ids, sysname_text((SysName)s))) continue;     /* nicht benutzt */
+        Item *it = &st->sys[s];
+        char raw[sizeof it->raw];
+        snprintf(raw, sizeof raw, "%lld", s == SYS_UNIXTIME ? (long long)time(NULL)
+                                                            : (long long)watch_idle(&st->watch, now_ms()));
+        if (strcmp(raw, it->raw) == 0) continue;
+
+        memcpy(old, st->conv, sizeof old);
+        snprintf(it->name, sizeof it->name, "%s", sysname_text((SysName)s));
+        snprintf(it->raw, sizeof it->raw, "%s", raw);
+        convert_item(st, it);
+        for (int i = 0; i < ids->count; i++) {
+            const IdEntry *e = &ids->entries[i];
+            if (e->kind != IDE_ENTRY || strcmp(e->name, it->name) != 0) continue;
+            if (st->conv[i].state == CONV_NONE || strcmp(old[i].text, st->conv[i].text) != 0)
+                displays_notify_name(d, e->display);
+        }
+    }
+}
+
+/*******************************************************************************
  * @brief   MQTT-Callback: speichert den Wert unter seinem FroniusNamen.
  *          Topics ausserhalb von TopicPrefix werden ignoriert, das Topic
  *          TopicPrefix/status wird als Status von frpoll gemerkt.
@@ -231,7 +293,7 @@ static void on_message(void *user, const char *topic, const char *payload, int r
     size_t pl = strlen(st->prefix);
     if (strncmp(topic, st->prefix, pl) != 0 || topic[pl] != '/') return;
     const char *name = topic + pl + 1;
-    if (!*name || strchr(name, '/')) return;
+    if (!*name || strchr(name, '/') || *name == '$') return;     /* $: Systemnamen */
     st->received++;
     clock_gettime(CLOCK_MONOTONIC, &st->last_msg);
 
@@ -278,7 +340,7 @@ static int lookup_value(void *user, const char *display_name, const char **forma
         const Item *it = store_find(st, e->name);
         const char *text = it ? value_text(it, &st->conv[i]) : NULL;
         if (!text) continue;
-        *format = e->format;
+        *format = value_format(e);
         *raw = text;
         return 1;
     }
@@ -300,12 +362,13 @@ static void print_line(const Displays *d, const IdEntry *e, const char *name, co
     const char *text = it ? value_text(it, cv) : NULL;
     char id[12] = "-";
     char value[160];
+    const char *format = e ? value_format(e) : "";
     if (e && e->id != ID_NONE) snprintf(id, sizeof id, "%d", e->id);
     if (!it)        snprintf(value, sizeof value, "(kein Wert)");
     else if (!text) snprintf(value, sizeof value, "(Umrechnung nicht moeglich)");
     else if (!e || !e->display[0] ||
-             !displays_sent_text(d, e->display, e->format, text, value, sizeof value))
-        valfmt_format(e ? e->format : "", text, value, sizeof value);
+             !displays_sent_text(d, e->display, format, text, value, sizeof value))
+        valfmt_format(format, text, value, sizeof value);
     printf("%4s  %-36s  %-20s  %s", id, name, e ? e->display : "", value);
     if (text && strcmp(value, it->raw) != 0) printf(" (%s)", it->raw);
     printf("\n");
@@ -528,6 +591,7 @@ int main(int argc, char **argv)
     }
 
     /* zuerst die Displays: danach sind die Datenpunkte und ihr Typ bekannt */
+    update_system(&st, &displays);
     if (running) displays_service(&displays);
     if (running) print_values(&cfg, &st, sel, mqtt_is_connected(mq));
     st.dirty = st.changed = 0;
@@ -552,6 +616,7 @@ int main(int argc, char **argv)
         }
         for (int bus, addr; pico_notify_receive(notify, &bus, &addr); )
             if (bus == cfg.i2c_bus) displays_reload(&displays, addr);
+        update_system(&st, &displays);
         displays_service(&displays);
         check_stall(&st, connected, klog);
     }

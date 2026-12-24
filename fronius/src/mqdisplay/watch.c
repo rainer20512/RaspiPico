@@ -51,6 +51,16 @@ long watch_due(Watch *w, long long now)
 }
 
 /*******************************************************************************
+ * @brief   Liefert die Zeit seit dem letzten neuen Wert.
+ * @see     watch.h
+*******************************************************************************/
+long watch_idle(const Watch *w, long long now)
+{
+    long s = (long)((now - w->last_value) / 1000);
+    return s - s % WATCH_IDLE_STEP_S;
+}
+
+/*******************************************************************************
  * @brief   Oeffnet das Kernel-Log.
  * @see     watch.h
 *******************************************************************************/

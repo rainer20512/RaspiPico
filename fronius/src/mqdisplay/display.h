@@ -109,6 +109,14 @@ void displays_init(Displays *d, const DisplayCfg *cfg, int count, DisplayLookup 
 void displays_notify(Displays *d);
 
 /*******************************************************************************
+ * @brief   Merkt vor, dass sich ein Wert geaendert hat. Nur Displays mit
+ *          diesem Datenpunkt werden angesprochen.
+ * @param   d     Displays
+ * @param   name  DisplayName
+*******************************************************************************/
+void displays_notify_name(Displays *d, const char *name);
+
+/*******************************************************************************
  * @brief   Behandelt ein Display wie beim Programmstart, weil sein Layout neu
  *          geladen wurde: Datenpunkte neu lesen und alle Werte senden.
  * @param   d     Displays

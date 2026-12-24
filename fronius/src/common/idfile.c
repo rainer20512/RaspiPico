@@ -114,6 +114,8 @@ static int split_entry(char *line, int *id, char *f[3], int need_id)
     f[0] = ini_trim(field[1]);
     f[1] = field[2] ? ini_trim(field[2]) : "";
     f[2] = field[3] ? ini_trim(field[3]) : "";
+    size_t n = strlen(f[2]);                    /* Komma vor einer leeren Umrechnung */
+    if (n > 0 && f[2][n - 1] == ',') { f[2][n - 1] = '\0'; f[2] = ini_trim(f[2]); }
     if (!*f[0] || strchr(f[0], ' ')) return -1;
 
     *id = ID_NONE;
@@ -329,10 +331,12 @@ int idfile_merge(IdList *list, const MeterData *md, int *added, int *dropped)
     for (int i = 0; i < list->count; i++)
         if (list->entries[i].id >= next_id) next_id = list->entries[i].id + 1;
 
-    /* Namen, die der WR nicht mehr liefert, verlieren ihre ID */
+    /* Namen, die der WR nicht mehr liefert, verlieren ihre ID. Systemnamen
+       ("$...") liefert mqdisplay selbst, sie behalten sie. */
     for (int i = 0; i < list->count; i++) {
         IdEntry *e = &list->entries[i];
-        if (e->kind == IDE_ENTRY && e->id != ID_NONE && !md_has_name(md, e->name)) {
+        if (e->kind == IDE_ENTRY && e->id != ID_NONE && e->name[0] != '$' &&
+            !md_has_name(md, e->name)) {
             e->id = ID_NONE;
             n_dropped++;
         }
