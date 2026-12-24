@@ -230,3 +230,19 @@ Example:
      of change 029, color datapoints were rejected with "wrong type". The
      value is sent as int32 0xRRGGBB. Core1 is not changed.
 034. I2C address is dynamically derived from pico's unique 64bit ID.
+
+035. Images are loaded at runtime into flash, without flashing the cores
+     Flash 0x10040000 - 0x100fffff (768k) is a segment of its own now, IMAGES
+     in both memory maps. FLASHCORE0 is reduced from 1MB to 256k, the linker
+     reports an error, if Core0 grows into the images. Both placement files
+     and Core1 (0x10100000) are not changed.
+     New flash_images.c, GUI_Init_FlashImages_Core1: adds all valid images of
+     the segment to GUI_item_list of Core1 after the built-in images and the
+     fonts. Core0 finds them there by name, rawimage="<name>" in the XML.
+     An image with the name of a built-in one replaces it. If the directory is
+     erased or damaged, only the built-in images are used.
+     Format and checks: fronius/src/common/pimg_format.c/.h, compiled into
+     Core1 too. The segment is written by picoload (Raspi, USB, BOOTSEL mode).
+     Core1 heap 8192 instead of 4096 (24 bytes + overhead per image).
+     Host test: test/images. crossload never with -eraseall, it would erase
+     the images.

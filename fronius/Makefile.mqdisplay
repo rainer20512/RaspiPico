@@ -1,13 +1,13 @@
-# Makefile fuer mqdisplay und i2csetup (192.168.1.66, liegt dort als "Makefile")
+# Makefile fuer mqdisplay, i2csetup und picoload (192.168.1.66, liegt dort als "Makefile")
 #
-#   make          baut mqdisplay und i2csetup
+#   make          baut mqdisplay, i2csetup und picoload
 #   make test     baut und startet die Tests (Umrechnung, Ueberwachung, cfg, Systemnamen,
-#                 I2C und i2csetup ohne Pico)
+#                 I2C, i2csetup und picoload ohne Pico)
 #   make doc      erzeugt die Doxygen-Doku in doc/
 #   make clean    raeumt auf
 #
-# Benoetigte Quellen: src/mqdisplay/, src/i2csetup/, src/i2c/,
-# src/common/ und test/.
+# Benoetigte Quellen: src/mqdisplay/, src/i2csetup/, src/picoload/,
+# src/i2c/, src/common/ und test/.
 # src/common/ wird auch von frpoll benutzt (Makefile.frpoll).
 
 CC      ?= gcc
@@ -19,20 +19,25 @@ COMMON_SRCS := $(wildcard src/common/*.c)
 I2C_SRCS    := $(wildcard src/i2c/*.c)
 MQD_SRCS    := $(wildcard src/mqdisplay/*.c)
 SETUP_SRCS  := $(wildcard src/i2csetup/*.c)
+LOAD_SRCS   := $(wildcard src/picoload/*.c)
 
 COMMON_OBJS := $(patsubst src/%.c,$(OBJDIR)/%.o,$(COMMON_SRCS))
 I2C_OBJS    := $(patsubst src/%.c,$(OBJDIR)/%.o,$(I2C_SRCS))
 MQD_OBJS    := $(patsubst src/%.c,$(OBJDIR)/%.o,$(MQD_SRCS))
 SETUP_OBJS  := $(patsubst src/%.c,$(OBJDIR)/%.o,$(SETUP_SRCS))
+LOAD_OBJS   := $(patsubst src/%.c,$(OBJDIR)/%.o,$(LOAD_SRCS))
 
 .PHONY: all clean doc test
 
-all: mqdisplay i2csetup
+all: mqdisplay i2csetup picoload
 
 mqdisplay: $(MQD_OBJS) $(I2C_OBJS) $(COMMON_OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^ -lmosquitto -lm
 
 i2csetup: $(SETUP_OBJS) $(I2C_OBJS)
+	$(CC) $(LDFLAGS) -o $@ $^
+
+picoload: $(LOAD_OBJS) $(OBJDIR)/common/pimg_format.o $(OBJDIR)/common/ini.o
 	$(CC) $(LDFLAGS) -o $@ $^
 
 # eigener Socket-Name, damit der Test ein laufendes mqdisplay nicht anspricht
@@ -63,14 +68,20 @@ $(OBJDIR)/test_sysname: test/test_sysname.c $(OBJDIR)/mqdisplay/mqd_cfg.o \
                         $(OBJDIR)/common/idfile.o $(OBJDIR)/common/ini.o $(OBJDIR)/common/valfmt.o
 	$(CC) $(CPPFLAGS) -Isrc/mqdisplay $(CFLAGS) -o $@ $^ -lm
 
+$(OBJDIR)/test_picoload: test/test_picoload.c $(filter-out %/main.o,$(LOAD_OBJS)) \
+                         $(OBJDIR)/common/pimg_format.o $(OBJDIR)/common/ini.o
+	$(CC) $(CPPFLAGS) -Isrc/picoload $(CFLAGS) -o $@ $^
+
 test: $(OBJDIR)/test_convert $(OBJDIR)/test_watch $(OBJDIR)/test_display \
-      $(OBJDIR)/test_setup $(OBJDIR)/test_cfg $(OBJDIR)/test_sysname
+      $(OBJDIR)/test_setup $(OBJDIR)/test_cfg $(OBJDIR)/test_sysname \
+      $(OBJDIR)/test_picoload picoload
 	$(OBJDIR)/test_convert $(OBJDIR)/test_convert.tmp
 	$(OBJDIR)/test_watch
 	$(OBJDIR)/test_display
 	$(OBJDIR)/test_setup
 	$(OBJDIR)/test_cfg $(OBJDIR)/test_cfg.tmp
 	$(OBJDIR)/test_sysname $(OBJDIR)/test_sysname.tmp
+	$(OBJDIR)/test_picoload $(OBJDIR)/test_picoload.tmp ./picoload
 
 $(OBJDIR)/%.o: src/%.c
 	@mkdir -p $(dir $@)
@@ -80,6 +91,6 @@ doc:
 	doxygen Doxyfile
 
 clean:
-	rm -rf $(OBJDIR) mqdisplay i2csetup doc
+	rm -rf $(OBJDIR) mqdisplay i2csetup picoload doc
 
--include $(COMMON_OBJS:.o=.d) $(I2C_OBJS:.o=.d) $(MQD_OBJS:.o=.d) $(SETUP_OBJS:.o=.d)
+-include $(COMMON_OBJS:.o=.d) $(I2C_OBJS:.o=.d) $(MQD_OBJS:.o=.d) $(SETUP_OBJS:.o=.d) $(LOAD_OBJS:.o=.d)

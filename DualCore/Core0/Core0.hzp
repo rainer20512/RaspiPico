@@ -96,6 +96,8 @@
         <configuration Name="THUMB Debug" build_exclude_from_build="Yes" />
       </file>
       <file file_name="../GUI/gui_datapoint.h" />
+      <file file_name="../GUI/flash_images.c" />
+      <file file_name="../GUI/flash_images.h" />
       <file file_name="../GUI/gui_def.c" />
       <file file_name="../GUI/gui_def.h" />
       <file file_name="../GUI/gui_edit.c" />
@@ -110,6 +112,8 @@
       <file file_name="../GUI/lvgl_update.h" />
       <file file_name="../GUI/variant.c" />
       <file file_name="../GUI/variant.h" />
+      <file file_name="../../fronius/src/common/pimg_format.c" />
+      <file file_name="../../fronius/src/common/pimg_format.h" />
     </folder>
     <folder Name="lvgl">
       <folder

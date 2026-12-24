@@ -7,6 +7,7 @@
 #include "../GUI/gui_edit.h"
 #include "../GUI/gui_lists.h"
 #include "../GUI/dp_lists.h"
+#include "../GUI/flash_images.h"
 
 #include "debug/debug_helper.h"
 
@@ -139,6 +140,8 @@ void GUI_Init_Ops_Core1(void)
   AllFontNum1   = sizeof(DefinedFonts) / sizeof(GUI_Font_T);
   GUI_Init_Images_Core1();
   GUI_Init_Fonts_Core1();
+  //COP***** 035 *****
+  GUI_Init_FlashImages_Core1();
 
 
   /* Update curent elements with font settings */  

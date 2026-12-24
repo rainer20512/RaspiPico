@@ -1,11 +1,12 @@
 <!DOCTYPE Board_Memory_Definition_File>
 <root name="RP2040_M0_0">
   <!-- Raspbery Pi Pico as 2MB Flash on board, from 0x1000 0000 - 0x101f ffff -->
-  <!-- This Flash memory is divided equally between both cores --> 
-  <!-- Core0 0x1000 0000 - 0x100f ffff --> 
-  <!-- Core1 0x1010 0000 - 0x101f ffff --> 
+  <!-- Core0  0x1000 0000 - 0x1003 ffff --> 
+  <!-- Images 0x1004 0000 - 0x100f ffff, loaded by picoload, see fronius/src/common/pimg_format.h --> 
+  <!-- Core1  0x1010 0000 - 0x101f ffff --> 
   <MemorySegment access="ReadOnly" name="ROM"         size="0x00004000" start="0x00000000" />
-  <MemorySegment access="ReadOnly" name="FLASHCORE0"  size="0x00100000" start="0x10000000" />
+  <MemorySegment access="ReadOnly" name="FLASHCORE0"  size="0x00040000" start="0x10000000" />
+  <MemorySegment access="ReadOnly" name="IMAGES"      size="0x000C0000" start="0x10040000" />
   <MemorySegment access="ReadOnly" name="FLASHCORE1"  size="0x00100000" start="0x10100000" />
   <!-- Main RAM is 256k, address range 0x2000 0000 - 02x2003 ffff -->
   <!-- RAM memory is divided equally between cores -->

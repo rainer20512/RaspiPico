@@ -39,7 +39,7 @@
       arm_endian="Little"
       arm_fpu_type="None"
       arm_library_architecture="Default"
-      arm_linker_heap_size="4096"
+      arm_linker_heap_size="8192"
       arm_linker_process_stack_size="0"
       arm_linker_stack_size="8192"
       arm_simulator_memory_simulation_parameter="ROM;0x10000000;0x01000000;RAM;0x20000000;0x00040000;RAM;0x20040000;0x00001000;RAM;0x20041000;0x00001000"
@@ -91,6 +91,8 @@
       </folder>
       <file file_name="../GUI/dp_lists.c" />
       <file file_name="../GUI/dp_lists.h" />
+      <file file_name="../GUI/flash_images.c" />
+      <file file_name="../GUI/flash_images.h" />
       <file file_name="../GUI/gui_def.c" />
       <file file_name="../GUI/gui_def.h" />
       <file file_name="../GUI/gui_edit.c" />
@@ -105,6 +107,8 @@
       <file file_name="../GUI/lvgl_update.h" />
       <file file_name="../GUI/variant.c" />
       <file file_name="../GUI/variant.h" />
+      <file file_name="../../fronius/src/common/pimg_format.c" />
+      <file file_name="../../fronius/src/common/pimg_format.h" />
     </folder>
     <folder Name="lvgl">
       <folder

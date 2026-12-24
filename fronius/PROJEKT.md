@@ -61,7 +61,7 @@ Mitlesen: `mosquitto_sub -h 192.168.1.10 -t 'fronius/meter/#' -v`
 ## Programme (C, Raspbian, `make`)
 
 Abhängigkeit: `libmosquitto-dev`. Jedes Programm hat ein eigenes Makefile. Auf dem PC heißen sie
-`Makefile.frpoll` und `Makefile.mqdisplay` (baut auch i2csetup), auf dem jeweiligen Pi liegt das passende
+`Makefile.frpoll` und `Makefile.mqdisplay` (baut auch i2csetup und picoload), auf dem jeweiligen Pi liegt das passende
 als `Makefile`.
 Bauen auf dem Pi: `make`, `make doc` (Doxygen nach `doc/`).
 
@@ -235,6 +235,34 @@ i2csetup [-b bus] <adresse> [xml-datei]        z. B. ./i2csetup 0x77 ~/i2c/label
 - Der alte i2crunner ist seit 22.12.2026 vom Raspi gelöscht. Sein Quellcode liegt noch im Repo unter
   `DualCore/test/xml/target_ref/raspi_src`. In `~/i2c` liegen die XML-Dateien.
 
+### picoload – Bilder in den Flash eines Pico-Displays laden
+
+```
+picoload -i <ordner> <display>        z. B. ./picoload -i ~/picobilder/ObenLinks ObenLinks
+picoload -s                           Picos im BOOTSEL-Modus anzeigen
+picoload -i <ordner>                  Bilder nur prüfen
+```
+- Seit 24.12.2026, Schritt 1 des Umbaus auf USB. Beide Cores kennen die Bilder danach unter ihrem Dateinamen, im XML
+  `rawimage="Haus"` für `Haus.bin`. Die Firmware wird dafür nicht neu geflasht. Nötig ist Core1 ab Changes 035.
+- **Der Ordner ist die Quelle:** Der Bildbereich wird immer ganz neu aufgebaut. Was nicht im Ordner liegt, ist danach
+  nicht mehr im Pico. Ein Bild mit dem Namen eines eingebauten Bildes ersetzt es.
+- Der Pico muss per USB am Raspi hängen und im BOOTSEL-Modus sein: BOOTSEL halten und dabei RESET drücken oder das Kabel
+  einstecken. Während des Ladens steht die Anzeige. Danach startet der Pico neu und braucht sein Layout (`i2csetup`).
+- `<display>` ist der `DeviceName` aus `mqdisplay.cfg`. Der Pico wird über die I2C-Adresse erkannt, die sich aus seiner
+  ID ergibt. Passen zwei Picos, statt des Namens die ID angeben (16 Hexziffern, zeigt `-s`).
+- Platz: 764 KB, das sind 6 Vollbilder (240x240, RGB565), höchstens 63 Bilder. Jedes Bild belegt ganze 4-KB-Blöcke.
+- Namen: 1 bis 15 Zeichen aus `A-Z a-z 0-9 _ - .`, das erste ein Buchstabe oder `_`.
+- Bricht das Laden ab, startet der Pico mit den eingebauten Bildern. Dann einfach noch einmal laden.
+- Bilder umwandeln, der Name der PNG-Datei bleibt erhalten:
+  `python3 tools/LVGLImage.py --ofmt BIN --cf RGB565 -o ~/picobilder/ObenLinks Haus.png`
+  Für Bilder mit Transparenz `--cf RGB565A8`. Das Skript stammt unverändert aus LVGL 9.4.0 und braucht
+  `sudo apt install python3-png python3-lz4`.
+- Formate mit Farbpalette (I1 bis I8, auch die Voreinstellung des Skripts) lehnt picoload ab: LVGL 9.4 stürzt ab,
+  sobald ein solches Bild gedreht oder skaliert wird (am PC nachgestellt, 24.12.2026).
+- Nötig ist `picotool` ab Version 2.1.1. Ohne root läuft es mit der udev-Regel von picotool.
+- Aufbau des Bildbereichs: `src/common/pimg_format.h`, wird auch in Core1 übersetzt. Nach einer Änderung dort beide
+  Seiten neu bauen.
+
 ### Abschnitt [Identifiers] (gemeinsames Format)
 
 ```
@@ -334,8 +362,10 @@ src/common/   meter.c/h   (HTTP-Abruf + JSON-Flattener, nur POSIX-Sockets)
               idfile.c/h  ([Identifiers] lesen/abgleichen/schreiben)
               mqtt.c/h    (libmosquitto-Hülle: publish, subscribe, Reconnect)
               valfmt.c/h  (FormatStr prüfen und anwenden)
+              pimg_format.c/h (Bildbereich im Flash, auch für Core1)
 src/i2c/      pico_i2c.c/h (I2C-Protokoll zum Pico), pico_notify.c/h (Meldung i2csetup an mqdisplay)
 src/i2csetup/ main.c, xmlsend.c/h (XML-Text senden)
+src/picoload/ main.c, imgarea.c/h (Bildbereich bauen), picotool.c/h (Aufruf von picotool), devcfg.c/h ([I2C] lesen)
 src/frpoll/   main.c, cmdline.c/h, frpoll_cfg.c/h
 src/mqdisplay/ main.c, cmdline.c/h, mqd_cfg.c/h, selection.c/h, display.c/h,
               convert.c/h (Umrechnung), instance.c/h (Sperre gegen doppelten Start),
@@ -343,7 +373,9 @@ src/mqdisplay/ main.c, cmdline.c/h, mqd_cfg.c/h, selection.c/h, display.c/h,
               sysname.c/h (Systemnamen $UNIXTIME und $IDLETIME)
 test/         test_display.c (I2C-Ausgabe mit simulierten Picos), test_convert.c (Umrechnung),
               test_watch.c (Meldung ohne neue Werte), test_setup.c (i2csetup),
-              test_cfg.c (Gerätezeilen in [I2C]), test_sysname.c (Systemnamen)
+              test_cfg.c (Gerätezeilen in [I2C]), test_sysname.c (Systemnamen),
+              test_picoload.c (Bildbereich, picoload mit nachgebautem picotool, Memory-Maps)
+tools/        LVGLImage.py (PNG in LVGL-Bilddatei umwandeln, aus LVGL 9.4.0)
 ```
 Konventionen: Doxygen-Kommentare (deutsch), Funktionsköpfe zwischen `/` + 79 `*` und
 79 `*` + `/` (je 80 Zeichen); Optionen und cfg-Schlüssel tabellengesteuert erweiterbar.
